@@ -14,14 +14,21 @@ import {
   getLegalMoves,
   getWinner,
   isKingInCheck,
+  moveToUcci,
   toFen,
+  validateUcciMove,
   type GameState,
   type GameVariant,
   type Move,
 } from '@/engine';
 import { VI } from '@/i18n/vi';
 import { playSound } from '@/lib/sound';
-import type { BoardThemeId, PieceThemeId } from '@/styles/themes';
+import {
+  BOARD_THEMES,
+  PIECE_THEMES,
+  type BoardThemeId,
+  type PieceThemeId,
+} from '@/styles/themes';
 import { AdaptiveNavigation, type ActiveDestination } from './AdaptiveNavigation';
 import { Board } from './Board';
 import { CapturedTray } from './CapturedTray';
@@ -36,6 +43,17 @@ import { ThemeSelectorModal } from './ThemeSelectorModal';
 
 type PlayMode = 'ai' | 'local';
 type SupportingTab = 'match' | 'assistant';
+
+const PREFS_STORAGE_KEY = 'cotuongup:prefs:v1';
+
+interface StoredPreferences {
+  readonly boardTheme?: BoardThemeId;
+  readonly pieceTheme?: PieceThemeId;
+  readonly isDark?: boolean;
+  readonly showRiverHanzi?: boolean;
+  readonly soundEnabled?: boolean;
+  readonly difficulty?: AiDifficulty;
+}
 
 function createInitialByVariant(variant: GameVariant): GameState {
   return variant === 'mystery'
@@ -72,6 +90,11 @@ export function XiangqiGame() {
     readonly square: number;
     readonly seq: number;
   } | null>(null);
+  const [shakeFeedback, setShakeFeedback] = useState<{
+    readonly square: number;
+    readonly seq: number;
+  } | null>(null);
+  const [illegalReasonToast, setIllegalReasonToast] = useState<string | null>(null);
   const [revealToast, setRevealToast] = useState<string | null>(null);
   const [aiThinking, setAiThinking] = useState(false);
 
@@ -86,6 +109,7 @@ export function XiangqiGame() {
 
   // Điều hướng thích ứng & các modal/drawer
   const [mobileDestination, setMobileDestination] = useState<ActiveDestination>('play');
+  const [desktopNavFocus, setDesktopNavFocus] = useState<ActiveDestination>('play');
   const [supportingTab, setSupportingTab] = useState<SupportingTab>('match');
   const [zenMode, setZenMode] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -99,7 +123,67 @@ export function XiangqiGame() {
   const aiReqIdRef = useRef(0);
   const hintReqIdRef = useRef(0);
   const burstSeqRef = useRef(0);
+  const shakeSeqRef = useRef(0);
+  const prefsLoadedRef = useRef(false);
+  const captureBurstTimerRef = useRef<number | null>(null);
+  const revealAnimTimerRef = useRef<number | null>(null);
+  const shakeTimerRef = useRef<number | null>(null);
+  const illegalToastTimerRef = useRef<number | null>(null);
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
+
+  // Khôi phục tùy chọn giao diện & âm thanh từ localStorage (sau hydration để tránh mismatch SSR)
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as StoredPreferences;
+        if (parsed.boardTheme && parsed.boardTheme in BOARD_THEMES) {
+          setBoardTheme(parsed.boardTheme);
+        }
+        if (parsed.pieceTheme && parsed.pieceTheme in PIECE_THEMES) {
+          setPieceTheme(parsed.pieceTheme);
+        }
+        if (typeof parsed.isDark === 'boolean') {
+          setIsDark(parsed.isDark);
+        }
+        if (typeof parsed.showRiverHanzi === 'boolean') {
+          setShowRiverHanzi(parsed.showRiverHanzi);
+        }
+        if (typeof parsed.soundEnabled === 'boolean') {
+          setSoundEnabled(parsed.soundEnabled);
+        }
+        if (
+          parsed.difficulty === 'easy' ||
+          parsed.difficulty === 'medium' ||
+          parsed.difficulty === 'hard'
+        ) {
+          setDifficulty(parsed.difficulty);
+        }
+      }
+    } catch {
+      // Bỏ qua lỗi đọc storage trong chế độ ẩn danh bị chặn
+    } finally {
+      prefsLoadedRef.current = true;
+    }
+  }, []);
+
+  // Lưu tự động tùy chọn mỗi khi người dùng thay đổi
+  useEffect(() => {
+    if (!prefsLoadedRef.current) return;
+    try {
+      const payload: StoredPreferences = {
+        boardTheme,
+        pieceTheme,
+        isDark,
+        showRiverHanzi,
+        soundEnabled,
+        difficulty,
+      };
+      window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Bỏ qua nếu trình duyệt đầy bộ nhớ hoặc chặn localStorage
+    }
+  }, [boardTheme, pieceTheme, isDark, showRiverHanzi, soundEnabled, difficulty]);
 
   // Đồng bộ chế độ sáng/tối trên <html>
   useEffect(() => {
@@ -107,6 +191,52 @@ export function XiangqiGame() {
     if (isDark) root.classList.add('dark');
     else root.classList.remove('dark');
   }, [isDark]);
+
+  // Dọn dẹp toàn bộ timer animation khi unmount
+  useEffect(() => {
+    return () => {
+      if (captureBurstTimerRef.current !== null) {
+        window.clearTimeout(captureBurstTimerRef.current);
+      }
+      if (revealAnimTimerRef.current !== null) {
+        window.clearTimeout(revealAnimTimerRef.current);
+      }
+      if (shakeTimerRef.current !== null) {
+        window.clearTimeout(shakeTimerRef.current);
+      }
+      if (illegalToastTimerRef.current !== null) {
+        window.clearTimeout(illegalToastTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Nhấn Escape để bỏ chọn quân, tắt gợi ý hoặc thoát chế độ xem lại nước đi
+  useEffect(() => {
+    if (drawerOpen || themeModalOpen || rulesModalOpen || splitMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (isReplaying) {
+        setViewingStep(null);
+        return;
+      }
+      if (selectedSquare !== null || hintMove !== null || illegalReasonToast !== null) {
+        setSelectedSquare(null);
+        setHintMove(null);
+        setIllegalReasonToast(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    drawerOpen,
+    themeModalOpen,
+    rulesModalOpen,
+    splitMenuOpen,
+    isReplaying,
+    selectedSquare,
+    hintMove,
+    illegalReasonToast,
+  ]);
 
   // Tự đóng Split Button menu khi bấm ra ngoài hoặc nhấn Escape
   useEffect(() => {
@@ -181,15 +311,32 @@ export function XiangqiGame() {
       setViewingStep(null);
       setSelectedSquare(null);
       setHintMove(null);
+      setIllegalReasonToast(null);
+      setShakeFeedback(null);
       setDismissedVictory(false);
+
+      if (captureBurstTimerRef.current !== null) {
+        window.clearTimeout(captureBurstTimerRef.current);
+      }
+      if (revealAnimTimerRef.current !== null) {
+        window.clearTimeout(revealAnimTimerRef.current);
+      }
 
       if (move.captured) {
         burstSeqRef.current += 1;
         setCaptureBurst({ square: move.to, seq: burstSeqRef.current });
+        captureBurstTimerRef.current = window.setTimeout(() => {
+          setCaptureBurst(null);
+        }, 520);
+      } else {
+        setCaptureBurst(null);
       }
 
       if (move.revealed && move.revealedType) {
         setLastRevealedSquare(move.to);
+        revealAnimTimerRef.current = window.setTimeout(() => {
+          setLastRevealedSquare(null);
+        }, 650);
         setRevealToast(
           VI.controls.revealedToast(
             VI.colors[move.piece.color],
@@ -271,21 +418,48 @@ export function XiangqiGame() {
       if (clickedPiece && clickedPiece.color === liveState.turn) {
         const nextSel = selectedSquare === sqIdx ? null : sqIdx;
         setSelectedSquare(nextSel);
+        setIllegalReasonToast(null);
         if (nextSel !== null) {
           playSound('select', soundEnabled);
         }
         return;
       }
 
+      // Nếu đang chọn quân mà bấm vào ô không hợp lệ -> chẩn đoán lý do, rung nhẹ quân cờ & giữ nguyên lựa chọn
+      if (selectedSquare !== null) {
+        const diag = validateUcciMove(liveState, moveToUcci(selectedSquare, sqIdx));
+        if (!diag.valid) {
+          const reason = diag.reason ?? 'INVALID_PATTERN';
+          shakeSeqRef.current += 1;
+          setShakeFeedback({ square: selectedSquare, seq: shakeSeqRef.current });
+          setIllegalReasonToast(VI.illegalReasons[reason]);
+          playSound('illegal', soundEnabled);
+
+          if (shakeTimerRef.current !== null) {
+            window.clearTimeout(shakeTimerRef.current);
+          }
+          if (illegalToastTimerRef.current !== null) {
+            window.clearTimeout(illegalToastTimerRef.current);
+          }
+          shakeTimerRef.current = window.setTimeout(() => {
+            setShakeFeedback(null);
+          }, 420);
+          illegalToastTimerRef.current = window.setTimeout(() => {
+            setIllegalReasonToast(null);
+          }, 3200);
+          return;
+        }
+      }
+
       setSelectedSquare(null);
+      setIllegalReasonToast(null);
     },
     [
       isReplaying,
       isGameOver,
       aiThinking,
       playMode,
-      liveState.board,
-      liveState.turn,
+      liveState,
       selectedSquare,
       legalMovesForSelected,
       commitMove,
@@ -306,6 +480,8 @@ export function XiangqiGame() {
       setHintLoading(false);
       setLastRevealedSquare(null);
       setCaptureBurst(null);
+      setShakeFeedback(null);
+      setIllegalReasonToast(null);
       setRevealToast(null);
       setAiThinking(false);
       setSplitMenuOpen(false);
@@ -328,6 +504,9 @@ export function XiangqiGame() {
     setSelectedSquare(null);
     setHintMove(null);
     setLastRevealedSquare(null);
+    setCaptureBurst(null);
+    setShakeFeedback(null);
+    setIllegalReasonToast(null);
     setRevealToast(null);
     setDismissedVictory(false);
     playSound('move', soundEnabled);
@@ -338,6 +517,7 @@ export function XiangqiGame() {
     hintReqIdRef.current += 1;
     const reqId = hintReqIdRef.current;
     setHintLoading(true);
+    setIllegalReasonToast(null);
 
     void requestAiSuggestions(liveState, 1, {
       maxDepth: 3,
@@ -359,7 +539,7 @@ export function XiangqiGame() {
     });
   }, [liveState, isGameOver, aiThinking, hintLoading, isReplaying, soundEnabled]);
 
-  // Xử lý bấm điểm đến trên Navigation Rail / Bottom Bar có chức năng thật trên MỌI kích thước màn hình!
+  // Điều hướng Rail / Bottom Bar: rõ ràng, không bất ngờ ẩn bảng phụ khi bấm Bàn cờ
   const handleSelectDestination = useCallback((dest: ActiveDestination) => {
     const isLargeViewport =
       typeof window !== 'undefined' && window.matchMedia('(min-width: 840px)').matches;
@@ -372,12 +552,12 @@ export function XiangqiGame() {
       return;
     }
 
+    setZenMode(false);
+    setDesktopNavFocus(dest);
     if (dest === 'play') {
-      setZenMode((prev) => !prev);
       return;
     }
 
-    setZenMode(false);
     setSupportingTab(dest);
     setPulsedPane(dest);
     window.setTimeout(() => setPulsedPane(null), 780);
@@ -414,7 +594,7 @@ export function XiangqiGame() {
     ? 'play'
     : mobileDestination !== 'play'
       ? mobileDestination
-      : supportingTab;
+      : desktopNavFocus;
 
   return (
     <div className="flex min-h-dvh w-full bg-surface text-on-surface m3-expanded:h-dvh m3-expanded:overflow-hidden">
@@ -422,7 +602,6 @@ export function XiangqiGame() {
       <AdaptiveNavigation
         activeDestination={activeNavDestination}
         drawerOpen={drawerOpen}
-        zenMode={zenMode}
         isDark={isDark}
         moveCount={moves.length}
         onSelectDestination={handleSelectDestination}
@@ -498,7 +677,7 @@ export function XiangqiGame() {
           {/* === PANE 1: PRIMARY BOARD FOCUS PANE === */}
           <section
             aria-label="Khu vực bàn cờ chính"
-            className={`relative flex min-h-0 min-w-0 flex-col items-center justify-between gap-2.5 rounded-[28px] bg-surface-container-low p-3.5 m3-medium:p-4 m3-large:p-5 ${
+            className={`m3-scroll relative flex min-h-0 min-w-0 flex-col items-center justify-between gap-2 rounded-[28px] bg-surface-container-low p-3.5 m3-medium:p-4 m3-expanded:overflow-y-auto m3-large:p-5 ${
               mobileDestination === 'play' ? 'flex' : 'hidden m3-expanded:flex'
             }`}
           >
@@ -553,8 +732,17 @@ export function XiangqiGame() {
               </div>
 
               {/* Pill ngữ cảnh cố định 1 dòng gọn gàng */}
-              <div className="flex shrink-0 items-center gap-2">
-                {selectedPiece && !selectedPiece.isRevealed ? (
+              <div className="flex min-w-0 shrink-0 items-center gap-2">
+                {illegalReasonToast ? (
+                  <span
+                    key={illegalReasonToast}
+                    className="inline-flex max-w-[260px] animate-expressive-pop items-center gap-1.5 truncate rounded-full bg-error-container px-2.5 py-1 text-[11px] font-bold text-on-error-container sm:max-w-[340px]"
+                    data-testid="illegal-reason-toast"
+                    title={illegalReasonToast}
+                  >
+                    {illegalReasonToast}
+                  </span>
+                ) : selectedPiece && !selectedPiece.isRevealed ? (
                   <span
                     key="slot-hint"
                     className="inline-flex animate-expressive-pop items-center gap-1.5 rounded-full bg-tertiary-container px-2.5 py-1 text-[11px] font-bold text-on-tertiary-container"
@@ -601,12 +789,12 @@ export function XiangqiGame() {
             </div>
 
             {/* Cụm bàn cờ trung tâm */}
-            <div className="flex w-full flex-1 flex-col items-center justify-center gap-2">
+            <div className="flex w-full flex-1 flex-col items-center justify-center gap-1.5">
               <div
                 className={`w-full transition-[max-width] duration-300 ease-spring-default ${
                   zenMode
-                    ? 'max-w-[min(100%,680px,73dvh)]'
-                    : 'max-w-[min(100%,510px)] m3-expanded:max-w-[min(100%,520px,62dvh)] m3-large:max-w-[min(100%,560px,65dvh)] m3-xlarge:max-w-[min(100%,620px,68dvh)]'
+                    ? 'max-w-[min(100%,660px,max(300px,calc((100dvh-260px)*0.9)))]'
+                    : 'max-w-[min(100%,510px)] m3-expanded:max-w-[min(100%,580px,max(290px,calc((100dvh-275px)*0.9)))]'
                 }`}
               >
                 <CapturedTray
@@ -639,6 +827,7 @@ export function XiangqiGame() {
                 showRiverHanzi={showRiverHanzi}
                 lastRevealedSquare={isReplaying ? null : lastRevealedSquare}
                 captureBurst={isReplaying ? null : captureBurst}
+                shakeFeedback={isReplaying ? null : shakeFeedback}
                 zenMode={zenMode}
                 onSquareClick={handleSquareClick}
               />
@@ -646,8 +835,8 @@ export function XiangqiGame() {
               <div
                 className={`w-full transition-[max-width] duration-300 ease-spring-default ${
                   zenMode
-                    ? 'max-w-[min(100%,680px,73dvh)]'
-                    : 'max-w-[min(100%,510px)] m3-expanded:max-w-[min(100%,520px,62dvh)] m3-large:max-w-[min(100%,560px,65dvh)] m3-xlarge:max-w-[min(100%,620px,68dvh)]'
+                    ? 'max-w-[min(100%,660px,max(300px,calc((100dvh-260px)*0.9)))]'
+                    : 'max-w-[min(100%,510px)] m3-expanded:max-w-[min(100%,580px,max(290px,calc((100dvh-275px)*0.9)))]'
                 }`}
               >
                 <CapturedTray
@@ -736,6 +925,18 @@ export function XiangqiGame() {
               </M3Button>
 
               <M3Button
+                variant={zenMode ? 'tonal' : 'surface'}
+                onClick={() => setZenMode((prev) => !prev)}
+                data-testid="zen-mode-btn"
+                aria-pressed={zenMode}
+                title={zenMode ? VI.controls.zenFocusOff : VI.controls.zenFocusOn}
+                className="hidden h-10 gap-1.5 rounded-full px-3 text-xs font-semibold m3-expanded:inline-flex"
+              >
+                <AppIcon name="focus" className="h-4 w-4" />
+                <span className="hidden m3-large:inline">{VI.controls.zenShort}</span>
+              </M3Button>
+
+              <M3Button
                 variant="surface"
                 onClick={() => setThemeModalOpen(true)}
                 data-testid="open-theme-modal-btn"
@@ -798,6 +999,24 @@ export function XiangqiGame() {
                 mobileDestination !== 'play' ? 'flex animate-sheet-up' : 'hidden m3-expanded:flex'
               }`}
             >
+              {/* Thanh quay lại Bàn cờ cho màn hình Compact/Medium (<840px) */}
+              {mobileDestination !== 'play' && (
+                <div className="flex shrink-0 items-center justify-between m3-expanded:hidden">
+                  <M3Button
+                    variant="surface"
+                    onClick={() => setMobileDestination('play')}
+                    data-testid="mobile-back-to-board-btn"
+                    className="h-9 gap-1.5 rounded-full bg-surface-container-high px-3.5 text-xs font-bold"
+                  >
+                    <AppIcon name="stepBack" className="h-4 w-4" />
+                    <span>{VI.controls.backToBoard}</span>
+                  </M3Button>
+                  <span className="rounded-full bg-secondary-container px-3 py-1 text-[11px] font-bold text-on-secondary-container">
+                    {mobileDestination === 'match' ? VI.nav.match : VI.nav.assistant}
+                  </span>
+                </div>
+              )}
+
               {/* Thanh chuyển Tab trượt spring cho Expanded/Large (840–1599px) */}
               <div className="hidden shrink-0 m3-expanded:block m3-xlarge:hidden">
                 <SegmentedPillGroup<SupportingTab>
@@ -824,13 +1043,9 @@ export function XiangqiGame() {
                 aria-label="Điều khiển trận đấu và biên bản"
                 className={`m3-scroll min-h-0 min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto rounded-[28px] bg-surface-container-low p-4 ${
                   pulsedPane === 'match' ? 'animate-pane-pulse' : ''
-                } ${
-                  mobileDestination === 'match'
-                    ? 'flex'
-                    : supportingTab === 'match'
-                      ? 'hidden m3-expanded:flex'
-                      : 'hidden m3-xlarge:flex'
-                }`}
+                } ${mobileDestination === 'match' ? 'flex' : 'hidden'} ${
+                  supportingTab === 'match' ? 'm3-expanded:flex' : 'm3-expanded:hidden'
+                } m3-xlarge:flex`}
               >
                 {/* Card Thiết lập ván đấu */}
                 <div className="shrink-0 rounded-[24px] bg-surface-container p-4">
@@ -988,13 +1203,9 @@ export function XiangqiGame() {
                 aria-label="Trợ lý AI Cờ Tướng Úp"
                 className={`min-h-0 min-w-0 flex-1 flex-col rounded-[28px] ${
                   pulsedPane === 'assistant' ? 'animate-pane-pulse' : ''
-                } ${
-                  mobileDestination === 'assistant'
-                    ? 'flex'
-                    : supportingTab === 'assistant'
-                      ? 'hidden m3-expanded:flex'
-                      : 'hidden m3-xlarge:flex'
-                }`}
+                } ${mobileDestination === 'assistant' ? 'flex' : 'hidden'} ${
+                  supportingTab === 'assistant' ? 'm3-expanded:flex' : 'm3-expanded:hidden'
+                } m3-xlarge:flex`}
               >
                 <ChatPanel
                   redactedFen={redactedFen}

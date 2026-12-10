@@ -130,28 +130,47 @@ body {
   animation: m3RippleExpand 520ms var(--motion-effects) forwards;
 }
 
-/* === 3D TWO-SIDED PIECE FLIP (Quân úp lật mặt thật sự) === */
-.piece-3d-scene {
-  perspective: 620px;
+/* === 3D PIECE FLIP REVEAL & ILLEGAL MOVE SHAKE (50% nhẹ hơn, không lỗi backface trên Android WebView) === */
+@keyframes pieceFlipReveal3d {
+  0% {
+    transform: perspective(520px) rotateY(92deg) scale(1.12);
+    opacity: 0.78;
+  }
+  58% {
+    transform: perspective(520px) rotateY(-12deg) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(520px) rotateY(0deg) scale(1);
+    opacity: 1;
+  }
 }
 
-.piece-3d-card {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transition: transform 520ms var(--motion-spring-spatial-default);
+@keyframes illegalMoveShake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-7%, 0, 0);
+  }
+  45% {
+    transform: translate3d(7%, 0, 0);
+  }
+  70% {
+    transform: translate3d(-4%, 0, 0);
+  }
+  85% {
+    transform: translate3d(4%, 0, 0);
+  }
 }
 
-.piece-3d-face {
-  position: absolute;
-  inset: 0;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+.animate-piece-flip-3d {
+  animation: pieceFlipReveal3d 460ms var(--motion-spring-spatial-default) forwards;
 }
 
-.piece-3d-back {
-  transform: rotateY(180deg);
+.animate-illegal-shake {
+  animation: illegalMoveShake 340ms var(--motion-effects);
 }
 
 /* Vầng sáng vàng tỏa nhẹ ngay khi quân úp vừa lật */
@@ -392,6 +411,8 @@ body {
   .animate-legal-dot-pop,
   .animate-capture-burst,
   .animate-reveal-shimmer,
+  .animate-piece-flip-3d,
+  .animate-illegal-shake,
   .animate-pane-pulse,
   .animate-check-pulse,
   .m3-ripple-wave {

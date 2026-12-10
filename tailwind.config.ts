@@ -63,7 +63,16 @@ const config: Config = {
       fontFamily: {
         display: ['var(--font-noto-serif)', 'Georgia', 'serif'],
         sans: ['var(--font-be-vietnam-pro)', 'system-ui', 'sans-serif'],
-        piece: ['var(--font-noto-serif-sc)', '"KaiTi"', '"STKaiti"', 'serif'],
+        piece: [
+          'var(--font-noto-serif-sc)',
+          '"Noto Serif CJK SC"',
+          '"Source Han Serif SC"',
+          '"Songti SC"',
+          '"STKaiti"',
+          '"KaiTi"',
+          '"DFKai-SB"',
+          'serif',
+        ],
       },
       borderRadius: {
         sm: '8px',

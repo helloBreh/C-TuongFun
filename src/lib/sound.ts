@@ -72,7 +72,14 @@ function playTone(
   osc.stop(startTime + durationSec + 0.02);
 }
 
-export type SoundEffect = 'select' | 'move' | 'flip' | 'capture' | 'check' | 'victory';
+export type SoundEffect =
+  | 'select'
+  | 'move'
+  | 'flip'
+  | 'capture'
+  | 'check'
+  | 'victory'
+  | 'illegal';
 
 export function playSound(effect: SoundEffect, enabled: boolean): void {
   if (!enabled) return;
@@ -112,6 +119,11 @@ export function playSound(effect: SoundEffect, enabled: boolean): void {
       playTone(ctx, now + 0.1, 659.25, 0.09, 0.24, 'triangle');
       playTone(ctx, now + 0.2, 783.99, 0.11, 0.36, 'triangle');
       playTone(ctx, now + 0.32, 1046.5, 0.1, 0.45, 'sine');
+      break;
+
+    case 'illegal':
+      playWoodImpact(ctx, now, 135, 0.12, 0.055);
+      playWoodImpact(ctx, now + 0.065, 110, 0.1, 0.06);
       break;
   }
 }

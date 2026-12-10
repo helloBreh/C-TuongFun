@@ -10,7 +10,6 @@ export type ActiveDestination = 'play' | 'match' | 'assistant';
 export interface AdaptiveNavigationProps {
   readonly activeDestination: ActiveDestination;
   readonly drawerOpen: boolean;
-  readonly zenMode: boolean;
   readonly isDark: boolean;
   readonly moveCount: number;
   readonly onSelectDestination: (dest: ActiveDestination) => void;
@@ -109,7 +108,6 @@ function RailDestButton({
 export function AdaptiveNavigation({
   activeDestination,
   drawerOpen,
-  zenMode,
   isDark,
   moveCount,
   onSelectDestination,
@@ -132,8 +130,8 @@ export function AdaptiveNavigation({
   const destinations: readonly NavItemConfig[] = [
     {
       id: 'play',
-      label: zenMode ? VI.controls.zenFocusOff : VI.nav.play,
-      icon: zenMode ? 'focus' : 'board',
+      label: VI.nav.play,
+      icon: 'board',
     },
     {
       id: 'match',
@@ -219,11 +217,7 @@ export function AdaptiveNavigation({
             <RailDestButton
               key={item.id}
               item={item}
-              active={
-                item.id === 'play'
-                  ? zenMode || activeDestination === 'play'
-                  : !zenMode && activeDestination === item.id
-              }
+              active={activeDestination === item.id}
               expanded={expanded}
               testId={isModalDrawer ? `drawer-nav-${item.id}` : `rail-nav-${item.id}`}
               onClick={() => {

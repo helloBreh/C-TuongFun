@@ -27,6 +27,81 @@ const TOOL_LABELS_VI: Readonly<Record<string, string>> = {
   suggest_moves: 'Đang tính nước gợi ý…',
 };
 
+/**
+ * Bộ dựng định dạng Markdown nhẹ an toàn tuyệt đối (không dùng dangerouslySetInnerHTML):
+ * Hỗ trợ **in đậm**, *in nghiêng*, `mã tọa độ`, danh sách gạch đầu dòng và đánh số.
+ */
+function renderInlineMarkdown(text: string): React.ReactNode[] {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g);
+  return tokens.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-bold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="rounded-md bg-surface-container-highest px-1.5 py-0.5 font-mono text-[12px] font-semibold"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return (
+        <em key={idx} className="italic text-muted">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function renderMessageContent(content: string): React.ReactNode {
+  const lines = content.split('\n');
+  return (
+    <div className="space-y-1.5">
+      {lines.map((line, idx) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          return <div key={idx} className="h-1" />;
+        }
+        if (trimmed.startsWith('- ')) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-tertiary" />
+              <span className="min-w-0 flex-1">{renderInlineMarkdown(trimmed.slice(2))}</span>
+            </div>
+          );
+        }
+        const numberedMatch = trimmed.match(/^(\d+\.)\s+(.*)$/);
+        if (numberedMatch?.[1] && numberedMatch[2]) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-tertiary">
+                {numberedMatch[1]}
+              </span>
+              <span className="min-w-0 flex-1">
+                {renderInlineMarkdown(numberedMatch[2])}
+              </span>
+            </div>
+          );
+        }
+        return (
+          <p key={idx} className="leading-relaxed">
+            {renderInlineMarkdown(line)}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ChatPanel({
   redactedFen,
   moveHistoryUcci,
@@ -217,21 +292,20 @@ export function ChatPanel({
             }`}
           >
             <div
-              className={`max-w-[88%] whitespace-pre-wrap px-3.5 py-2.5 text-[13px] leading-relaxed ${
+              className={`max-w-[88%] px-3.5 py-2.5 text-[13px] ${
                 msg.role === 'user'
                   ? 'rounded-[22px] rounded-br-[6px] bg-primary-container font-medium text-on-primary-container'
                   : 'rounded-[22px] rounded-bl-[6px] bg-surface-container-high text-on-surface'
               }`}
             >
-              {msg.content ||
-                (isStreaming ? (
-                  <span className="inline-flex items-center gap-2 text-xs text-muted">
-                    <ExpressiveLoader className="h-4 w-4" label={VI.chat.thinking} />
-                    {VI.chat.thinking}
-                  </span>
-                ) : (
-                  ''
-                ))}
+              {msg.content ? (
+                renderMessageContent(msg.content)
+              ) : isStreaming ? (
+                <span className="inline-flex items-center gap-2 text-xs text-muted">
+                  <ExpressiveLoader className="h-4 w-4" label={VI.chat.thinking} />
+                  {VI.chat.thinking}
+                </span>
+              ) : null}
             </div>
           </div>
         ))}

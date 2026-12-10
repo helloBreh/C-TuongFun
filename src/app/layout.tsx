@@ -16,9 +16,10 @@ const notoSerif = Noto_Serif({
   display: 'swap',
 });
 
+// Không giới hạn subsets: ['latin'] để Google Fonts cấp đầy đủ unicode-range chữ Hán trên quân cờ (帥 将 車 馬 炮...)
 const notoSerifSc = Noto_Serif_SC({
-  subsets: ['latin'],
   weight: ['700'],
+  preload: false,
   variable: '--font-noto-serif-sc',
   display: 'swap',
 });
@@ -26,7 +27,7 @@ const notoSerifSc = Noto_Serif_SC({
 export const metadata: Metadata = {
   title: 'Cờ Tướng Úp — CoTuongUp-Fun',
   description:
-    'Chơi Cờ Tướng Úp (Mystery Xiangqi) & Cờ Tướng truyền thống với giao diện gỗ sơn mài, bộ quân Hồi văn cổ điển, AI công bằng và Trợ lý AI Claude.',
+    'Chơi Cờ Tướng Úp (Mystery Xiangqi) & Cờ Tướng truyền thống với giao diện gỗ sơn mài, bộ quân Hồi văn cổ điển, AI công bằng và Trợ lý AI.',
 };
 
 export default function RootLayout({

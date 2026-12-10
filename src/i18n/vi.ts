@@ -71,6 +71,8 @@ export const VI = {
     soundShort: 'Âm thanh',
     zenFocusOn: 'Tập trung bàn cờ',
     zenFocusOff: 'Hiện bảng phụ',
+    zenShort: 'Tập trung',
+    backToBoard: 'Quay lại Bàn cờ',
     replayBanner: (step: number, total: number) =>
       `Đang xem lại nước ${step}/${total}`,
     replayReturnLive: 'Quay về hiện tại',

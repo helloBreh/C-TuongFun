@@ -28,6 +28,7 @@ export interface BoardProps {
   readonly showRiverHanzi: boolean;
   readonly lastRevealedSquare: number | null;
   readonly captureBurst: { readonly square: number; readonly seq: number } | null;
+  readonly shakeFeedback?: { readonly square: number; readonly seq: number } | null;
   readonly zenMode?: boolean;
   readonly onSquareClick: (squareIndex: number) => void;
 }
@@ -363,6 +364,7 @@ export function Board({
   showRiverHanzi,
   lastRevealedSquare,
   captureBurst,
+  shakeFeedback = null,
   zenMode = false,
   onSquareClick,
 }: BoardProps) {
@@ -395,10 +397,10 @@ export function Board({
 
   return (
     <div
-      className={`mx-auto w-full select-none transition-[max-width] duration-300 ease-spring-default ${
+      className={`mx-auto w-full touch-manipulation select-none transition-[max-width] duration-300 ease-spring-default ${
         zenMode
-          ? 'max-w-[min(100%,680px,73dvh)]'
-          : 'max-w-[min(100%,510px)] m3-expanded:max-w-[min(100%,520px,62dvh)] m3-large:max-w-[min(100%,560px,65dvh)] m3-xlarge:max-w-[min(100%,620px,68dvh)]'
+          ? 'max-w-[min(100%,660px,max(300px,calc((100dvh-260px)*0.9)))]'
+          : 'max-w-[min(100%,510px)] m3-expanded:max-w-[min(100%,580px,max(290px,calc((100dvh-275px)*0.9)))]'
       }`}
       data-testid="xiangqi-board-container"
     >
@@ -452,7 +454,7 @@ export function Board({
           )}
         </svg>
 
-        {/* Lớp 2: LỚP QUÂN CỜ BỀN VỮNG (key={piece.id}) — Trượt GPU translate3d 60fps & Lật 3D 2 mặt */}
+        {/* Lớp 2: LỚP QUÂN CỜ BỀN VỮNG (key={piece.id}) — Trượt GPU translate3d 60fps & Lật 3D */}
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
           {activePieces.map(({ piece, sqIdx }) => {
             const { vRow, vCol } = toVisualCoords(sqIdx, flipped);
@@ -463,6 +465,8 @@ export function Board({
             const isInCheck = checkedKingSquare === sqIdx;
             const justRevealed = lastRevealedSquare === sqIdx;
             const isLastMoved = lastMove?.to === sqIdx;
+            const shakeSeq =
+              shakeFeedback && shakeFeedback.square === sqIdx ? shakeFeedback.seq : 0;
 
             return (
               <div
@@ -472,7 +476,7 @@ export function Board({
                   height: `${pieceHPct}%`,
                   transform: `translate3d(${txPct}%, ${tyPct}%, 0)`,
                   zIndex: isSelected ? 30 : isLastMoved ? 24 : 15,
-                  transition: 'transform 320ms var(--motion-spring-glide)',
+                  transition: 'transform 310ms var(--motion-spring-glide)',
                 }}
                 className="absolute left-0 top-0 will-change-transform"
               >
@@ -484,6 +488,7 @@ export function Board({
                   isSelected={isSelected}
                   isInCheck={isInCheck}
                   justRevealed={justRevealed}
+                  shakeSeq={shakeSeq}
                 />
               </div>
             );
