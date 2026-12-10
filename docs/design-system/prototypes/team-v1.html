@@ -326,7 +326,7 @@ function pieceSVG(cx,cy,R,side,t,set,lift){
     inner=fr*.8;
   }else if(s.band){                                // Cổ điển: dải kem có khe hoa văn chữ hồi (theo ảnh mẫu)
     const k=s.bandInk,w=Math.max(.7,R*.022);
-    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>${meander(cx,cy,R*.8,R*.975,18,k,w,s.band)}<circle cx="${cx}" cy="${cy}" r="${R*.79}" fill="${s.face}"/>`;
+    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>${meander(cx,cy,R*.8,R*.975,24,k,w,s.band)}<circle cx="${cx}" cy="${cy}" r="${R*.79}" fill="${s.face}"/>`;
     inner=R*.79;
   }else if(s.edge){                                // quân dày: cạnh tối lộ ra phía dưới
     fy=cy-R*.05;fr=R*.95;
