@@ -35,7 +35,7 @@ Nguồn: `team-v1.html` (mở qua server tĩnh, đổi `?view=play|boards|pieces
 | `play-vs-bot-mobile-light.png` | Bản 375px, chat là nút nổi góc dưới phải |
 | `theme-boards.png` | 6 theme bàn theo kiểu ảnh mẫu: **Giấy kem (mặc định)**, Gỗ óc chó (lát chéo), Giấy lục (viền nỉ), Cẩm thạch (vân đá mảnh), Sóng xanh (sóng mảng ở 4 góc — giữ kiểu đầu tiên, vì bản dựng sóng khắc bằng SVG chưa đạt so với mẫu), Gỗ sáng (vân + mắt gỗ). Sông để trống như mẫu. Góc bàn và khung lưới luôn bo tròn (không vẽ đường lưới ngoài cùng để tránh góc nhọn). Texture tự dựng bằng SVG |
 | `theme-boards-wave-new.png` | **Chờ chọn:** Sóng xanh bản mới (`?wave=new`) — sóng ghép từ hình lưỡi liềm, ngọn chữ C có móng bọt, mây chữ S ở 4 cạnh. Mặc định vẫn là kiểu cũ nhất |
-| `theme-pieces.png` | 6 bộ quân theo ảnh mẫu `ref-pieces-*`: **Đỏ – Lục (mặc định)**, Cổ điển (viền hoa văn chữ hồi), Cam cổ điển (quân dày, vòng trắng), Hổ phách, Hổ phách · biểu tượng, Hiện đại · biểu tượng. Chữ quân dùng font Khải `LXGW WenKai TC` |
+| `theme-pieces.png` | 6 bộ quân theo ảnh mẫu `ref-pieces-*`: **Đỏ – Lục (mặc định)**, Cổ điển (viền hoa văn chữ hồi), Cam cổ điển (viền đậm dày đều quanh quân, vòng trắng), Hổ phách, Hổ phách · biểu tượng, Hiện đại · biểu tượng. Chữ quân dùng font Khải `LXGW WenKai TC` |
 
 Bộ quân mặc định **Đỏ – Lục**: quân Đỏ nền đỏ nâu, quân Đen nền xanh lục, chữ kem, viền gỗ. Bộ này dùng **token đề xuất** chưa có trong `DESIGN.md`: `piece-red-fill` #9C3A1E, `piece-red-fill-hi` #BC552D, `piece-green-fill` #22463A, `piece-green-fill-hi` #35614F, `piece-rim` #E2B57A, `piece-rim-dark` #A06A34, `piece-ink-light` #F6EAC9.
 
