@@ -32,6 +32,8 @@ Nguồn: `team-v1.html` (mở qua server tĩnh, đổi `?view=play|boards|pieces
 | `play-vs-bot-desktop-light.png` | Màn hình chơi với máy 1280px: bàn cờ, đồng hồ, lịch sử nước đi, trợ lý AI |
 | `play-vs-bot-desktop-dark.png` | Như trên, chế độ tối |
 | `play-vs-bot-desktop-icons.png` | Như trên, dùng bộ quân "Hổ phách · biểu tượng" |
+| `play-vs-bot-desktop-river-kai.png` | **Biến thể chờ duyệt:** chữ 楚河 漢界 dùng cùng font Khải với quân (`?river=kai`) |
+| `river-font-compare.png` | So sánh chữ sông: A = Noto Serif SC (mặc định hiện tại), B = LXGW WenKai TC giống chữ quân |
 | `play-vs-bot-mobile-light.png` | Bản 375px, chat là nút nổi góc dưới phải |
 | `theme-boards.png` | 6 theme bàn theo kiểu ảnh mẫu: **Giấy kem (mặc định)**, Gỗ óc chó (lát chéo), Giấy lục (viền nỉ), Cẩm thạch (vân đá mảnh), Sóng xanh (sóng khắc chỉ ở lề ngoài khung), Gỗ sáng (vân + mắt gỗ). Sông để trống như mẫu. Texture tự dựng bằng SVG |
 | `theme-pieces.png` | 6 bộ quân theo ảnh mẫu `ref-pieces-*`: **Đỏ – Lục (mặc định)**, Cổ điển (viền hoa văn chữ hồi), Cam cổ điển (quân dày, vòng trắng), Hổ phách, Hổ phách · biểu tượng, Hiện đại · biểu tượng. Chữ quân dùng font Khải `LXGW WenKai TC` |
@@ -40,7 +42,7 @@ Bộ quân mặc định **Đỏ – Lục**: quân Đỏ nền đỏ nâu, quâ
 
 Bàn mặc định **Giấy kem** (nền kem, kẻ mực `secondary`, viền đỏ cam) cũng dùng token đề xuất: `board-paper` #F4F5EF, `board-frame` #D9774F. Cả hai chế độ sáng và tối đều dùng bàn này. Cần người phụ trách design duyệt rồi mới thêm vào `DESIGN.md`.
 
-Bộ biểu tượng dùng 7 icon do nhóm tự vẽ (SVG `<symbol id="ico-*">` trong `team-v1.html`), không lấy hình từ trang mẫu. Hai bên cùng icon, phân biệt bằng mặt quân sáng (cam) / tối (than) — chênh độ sáng lớn nên người mù màu vẫn phân biệt được. Mỗi quân có `<title>` ghi tên (ví dụ "Mã Đỏ") cho trình đọc màn hình.
+Bộ biểu tượng dùng 7 icon do nhóm tự vẽ tay theo dáng và tỷ lệ của ảnh mẫu (đo mốc trên lưới 0–100, không đồ lại nét) (SVG `<symbol id="ico-*">` trong `team-v1.html`). Hai bên cùng icon, phân biệt bằng mặt quân sáng (cam) / tối (than) — chênh độ sáng lớn nên người mù màu vẫn phân biệt được. Mỗi quân có `<title>` ghi tên (ví dụ "Mã Đỏ") cho trình đọc màn hình.
 
 Màu các bộ quân mới là token đề xuất `--pc-*` trong `:root` của `team-v1.html` (cam phẳng #DA7757, than #383530, hổ phách #C7694F…).
 
