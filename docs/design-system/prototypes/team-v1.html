@@ -185,8 +185,47 @@ function noise(id,freq,oct,seed,color,k,c,table){
   return `<filter id="${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="${oct}" seed="${seed}"/>
   <feColorMatrix type="matrix" values="0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  ${k} 0 0 0 ${c}"/>${table?`<feComponentTransfer><feFuncA type="table" tableValues="${table}"/></feComponentTransfer>`:''}<feComposite in2="SourceAlpha" operator="in"/></filter>`;
 }
-// sóng ở góc — kiểu cũ nhất (102e750), nhóm chọn giữ: vẽ ở góc trên-trái, lật cho 3 góc còn lại
-function waveCorner(sz,col,foam){
+// Sóng tranh khắc ghép từ các hình lưỡi liềm (vùng giữa 2 cung tròn cùng 2 đầu mút → thon nhọn 2 đầu).
+// crescent(p0,p1,h,t): dây cung p0→p1, cung ngoài võng h, cung trong võng h-t (cùng phía) → dày t ở giữa.
+function crescent(p0,p1,h,t,col){
+  const c=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]),r=hh=>(c*c/4+hh*hh)/(2*hh),h2=Math.max(h-t,.01),f=n=>n.toFixed(1);
+  const big=h>c/2?1:0,big2=h2>c/2?1:0;
+  return `<path d="M${f(p0[0])} ${f(p0[1])} A${f(r(h))} ${f(r(h))} 0 ${big} 1 ${f(p1[0])} ${f(p1[1])} A${f(r(h2))} ${f(r(h2))} 0 ${big2} 0 ${f(p0[0])} ${f(p0[1])} Z" fill="${col}"/>`;
+}
+// ngọn sóng: chữ C dày ở lưng, mở ở mép trước, kèm móng bọt; a = hướng mép trước (độ)
+function crest(cx,cy,R,a,col,bg){
+  const t=a*Math.PI/180,P=(ang,rr)=>[cx+rr*Math.cos(t+ang*Math.PI/180),cy+rr*Math.sin(t+ang*Math.PI/180)];
+  let s=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${col}"/><circle cx="${(cx+Math.cos(t)*R*.5).toFixed(1)}" cy="${(cy+Math.sin(t)*R*.5).toFixed(1)}" r="${(R*.68).toFixed(1)}" fill="${bg}"/>`;
+  // đường khắc kem chạy theo lưng
+  s+=crescent(P(-115,R*.82),P(115,R*.82),R*1.25,R*.07,bg);
+  // móng bọt: lưỡi liềm nhỏ ở mép mở, cong vào trong
+  [[-58,1.0],[-34,1.08],[-10,1.12]].forEach(([d,k])=>s+=crescent(P(d,R*.92),P(d+14,R*k*1.25),R*.12,R*.16,col));
+  return s;
+}
+// cụm sóng góc trên-trái (lật cho 3 góc còn lại); m = bề rộng lề ngoài khung
+function waveCorner(m,col,bg){
+  let s='';const C=(x0,y0,x1,y1,h,t)=>crescent([x0*m,y0*m],[x1*m,y1*m],h*m,t*m,col);
+  // thân con sóng lớn dọc mép trái: các lưỡi liềm dài cong từ dưới lên ngọn
+  s+=C(.08,3.5,1.0,.5,.6,.3)+C(.04,3.2,.85,.6,.5,.22)+C(.02,2.9,.65,.75,.4,.18)+C(0,2.6,.45,.9,.3,.14)+C(0,2.2,.3,1.1,.2,.1);
+  s+=crest(.95*m,.62*m,.55*m,140,col,bg);
+  // ngọn thứ hai giữa mép trái, mép mở hướng vào trong
+  s+=C(0,4.6,.75,2.45,.4,.2)+crest(.62*m,2.25*m,.42*m,120,col,bg);
+  // các dải sóng kéo dài phía dưới mép trái
+  [[3.1,.55],[3.5,.6],[3.9,.5],[4.3,.4]].forEach(([y,w])=>s+=C(0,y+1.7,w+.3,y+.2,.35,.1));
+  // các ngọn nối tiếp dọc mép trên, cuộn sang phải
+  s+=C(1.2,.05,2.4,.55,.35,.18)+crest(2.45*m,.42*m,.36*m,150,col,bg);
+  s+=C(2.6,.02,3.4,.4,.25,.13)+crest(3.45*m,.32*m,.27*m,150,col,bg);
+  // bọt li ti
+  [[3.95,.45,.07],[4.35,.3,.06],[4.7,.55,.05],[5.05,.35,.045],[4.1,.75,.04],[.5,5.0,.06],[.3,5.4,.05]].forEach(([x,y,r])=>s+=`<circle cx="${x*m}" cy="${y*m}" r="${r*m}" fill="${col}"/>`);
+  return s;
+}
+// mây: 2–3 viên dài bo tròn xếp so le thành chữ S
+function cloud(x,y,w,col){
+  const h=w*.2,pill=(px,py,pw)=>`<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="${h.toFixed(1)}" rx="${(h/2).toFixed(1)}"/>`;
+  return `<g fill="${col}" opacity=".8">${pill(x,y,w*.75)+pill(x+w*.18,y+h*.75,w*.82)+pill(x+w*.05,y+h*1.5,w*.5)}</g>`;
+}
+// sóng kiểu cũ nhất (102e750) — mặc định; bản mới bật bằng ?wave=new
+function waveCornerOld(sz,col,foam){
   const u=sz/100;const P=(d)=>d.replace(/-?\d+(\.\d+)?/g,n=>(+n*u).toFixed(1));
   return `<path d="${P('M0 0 H78 Q60 4 52 18 Q46 30 34 28 Q22 26 24 14 Q14 22 18 36 Q24 52 10 60 Q4 63 0 70 Z')}" fill="${col}"/>
   <path d="${P('M64 6 Q50 10 46 22 M40 10 Q30 12 30 20 M12 40 Q16 50 6 56 M58 2 Q44 4 38 14')}" fill="none" stroke="${foam}" stroke-width="${2.2*u}" stroke-linecap="round"/>
@@ -198,6 +237,17 @@ const knot=(x,y,rx,ry,col)=>Array.from({length:7},(_,k)=>`<ellipse cx="${x}" cy=
 const contour=(id,freq,oct,seed,color,a,every=0,at=.5)=>{const N=160,t=Array(N).fill(0);
   if(every){for(let i=every;i<N;i+=every){t[i]=a;t[i+1]=a*.4}}else{const p=Math.round(at*N);t[p]=a;t[p+1]=a*.5}
   return noise(id,freq,oct,seed,color,1,0,t.join(' '))};
+// Sóng xanh bản mới (lưỡi liềm + mây chữ S) — chờ nhóm chọn, bật bằng ?wave=new
+const SONG_MOI={round:true,bg:'#F1E8CE',line:'#1F3F66',frame:'#1F3F66',
+    tex:(c,W,H,X,Y,cell)=>{const m=cell*.5,w=waveCorner(m,'#2E5482','#F1E8CE'),cl='#A9C0D2';
+      return `<defs>${noise('gr-s'+c,'0.8',2,5,'#B8A37A',.45,-.15)}<clipPath id="cp-s${c}"><rect width="${W}" height="${H}" rx="16"/></clipPath></defs><g clip-path="url(#cp-s${c})">`
+        // mây ở cả 4 cạnh, nằm trong lề
+        +cloud(W*.22,m*.18,cell*1.3,cl)+cloud(W*.62,m*.2,cell*1.15,cl)
+        +[.3,.48,.66].map((k,i)=>cloud(m*.05,H*k,cell*.42,cl)+cloud(W-m*.9,H*(k+.04),cell*.42,cl)).join('')
+        +cloud(W*.3,H-m*.75,cell*1.1,cl)+cloud(W*.56,H-m*.7,cell*1.2,cl)
+        +`<g>${w}</g><g transform="translate(${W},0) scale(-1,1)">${w}</g><g transform="translate(0,${H}) scale(1,-1)">${w}</g><g transform="translate(${W},${H}) scale(-1,-1)">${w}</g>`
+        // khung giấy che phần sóng lấn vào trong, rồi phủ thớ giấy toàn bàn
+        +`</g><rect x="${X(0)}" y="${Y(0)}" width="${cell*8}" height="${cell*9}" rx="${cell*.12}" fill="#F1E8CE"/><rect width="${W}" height="${H}" rx="16" filter="url(#gr-s${c})"/>`;}};
 const BOARD_THEMES = {
   'Giấy kem':   {stars:false,bg:'var(--board-paper)',line:'var(--secondary)',frame:'var(--board-frame)'},
   'Gỗ óc chó':  {round:true,bg:'#2E170A',line:'#C4A77F',frame:'#C4A77F',
@@ -205,8 +255,9 @@ const BOARD_THEMES = {
       let d=`<defs>${contour('gl-w'+c,'0.004 0.07',3,4,'#140902',.55,5)}
         <radialGradient id="vg-w${c}" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
         ${['a','b'].map((k,n)=>`<pattern id="pq-${k}${c}" width="${p}" height="${p}" patternUnits="userSpaceOnUse" patternTransform="rotate(${n?-45:45})"><rect width="${p}" height="${p}" fill="#3A1D0C"/><rect width="${p*.45}" height="${p}" fill="#4A2713"/><rect x="${p*.45}" width="${p*.05}" height="${p}" fill="#5E3519" opacity=".5"/></pattern>`).join('')}</defs>`;
+      d+=`<clipPath id="cp-w${c}"><rect x="${X(0)}" y="${Y(0)}" width="${cell*8}" height="${cell*9}" rx="${cell*.12}"/></clipPath><g clip-path="url(#cp-w${c})">`;
       for(let i=0;i<8;i++)for(let j=0;j<9;j++)if(j!==4)d+=`<rect x="${X(i)}" y="${Y(j)}" width="${cell}" height="${cell}" fill="url(#pq-${(i+j)%2?'a':'b'}${c})"/>`;
-      return d+`<rect width="${W}" height="${H}" rx="16" filter="url(#gl-w${c})"/><rect width="${W}" height="${H}" rx="16" fill="url(#vg-w${c})"/>`;}},
+      return d+`</g><rect width="${W}" height="${H}" rx="16" filter="url(#gl-w${c})"/><rect width="${W}" height="${H}" rx="16" fill="url(#vg-w${c})"/>`;}},
   'Giấy lục':   {round:true,lw:1.5,bg:'#617D5C',line:'#22442A',frame:'#22442A',
     tex:(c,W,H,X,Y,cell)=>`<defs>${noise('gr-f'+c,'0.7',2,7,'#2F4A2C',.7,-.2)}${noise('gr-p'+c,'1.1',2,2,'#8C7A4E',.55,-.15)}
       <filter id="sh-p${c}" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="0" stdDeviation="${cell*.03}" flood-color="#1E3A20" flood-opacity=".8"/></filter></defs>
@@ -219,8 +270,8 @@ const BOARD_THEMES = {
       <clipPath id="cp-m${c}"><rect width="${W}" height="${H}" rx="16"/></clipPath></defs>
       <rect width="${W}" height="${H}" rx="16" filter="url(#gr-m${c})" opacity=".75"/>
       <g clip-path="url(#cp-m${c})"><g transform="rotate(-32 ${W/2} ${H/2})">${['a','c','e','b','d'].map(k=>`<rect x="${-W*.4}" y="${-H*.2}" width="${W*1.8}" height="${H*1.4}" filter="url(#vn-${k}${c})"/>`).join('')}</g></g>`},
-  'Sóng xanh':  {round:true,bg:'#F2E8D0',line:'#1E4C78',frame:'#1E4C78',
-    tex:(c,W,H,X,Y,cell)=>{const sz=cell*2.6,w=waveCorner(sz,'#2B5D8C','#F2E8D0');
+  'Sóng xanh':  new URLSearchParams(location.search).get('wave')==='new'?SONG_MOI:{round:true,bg:'#F2E8D0',line:'#1E4C78',frame:'#1E4C78',
+    tex:(c,W,H,X,Y,cell)=>{const sz=cell*2.6,w=waveCornerOld(sz,'#2B5D8C','#F2E8D0');
       const cloud=(x,y)=>`<path d="M${x} ${y} q${cell*.3} -${cell*.25} ${cell*.6} 0 q${cell*.25} -${cell*.15} ${cell*.45} ${cell*.05} h-${cell*1.05}z" fill="#9DB6CC" opacity=".7"/>`;
       return `<g>${w}</g><g transform="translate(${W},0) scale(-1,1)">${w}</g><g transform="translate(0,${H}) scale(1,-1)">${w}</g><g transform="translate(${W},${H}) scale(-1,-1)">${w}</g>`
         +cloud(W*.35,cell*.32)+cloud(W*.6,H-cell*.12)+cloud(cell*.05,H*.45)+cloud(W-cell*1.1,H*.55);}},
@@ -283,15 +334,17 @@ function pieceSVG(cx,cy,R,side,t,set,lift){
 // Bố cục theo ảnh mẫu: lề trong = 0,5 ô (quân ở mép chạm sát cạnh bàn), tọa độ nằm ngoài bàn
 function boardSVG({cell=56,theme='Giấy kem',set='Đỏ – Lục',pieces=true,marks=true,coords=true,river=true,state=q.get('state')||'last'}={}){
   const th=BOARD_THEMES[theme],pad=cell*.5,cm=coords?cell*.42:0,BW=cell*8+pad*2,BH=cell*9+pad*2,W=BW,H=BH+cm*2;
-  const X=i=>pad+i*cell,Y=j=>pad+j*cell,lw=Math.max(1.2,th.round?cell/40:cell/40)*(th.lw||1),rx=th.round?16:0;
+  const X=i=>pad+i*cell,Y=j=>pad+j*cell,lw=Math.max(1.2,th.round?cell/40:cell/40)*(th.lw||1),rx=16;   // góc bàn luôn bo tròn
   let g=`<rect x="0" y="0" width="${BW}" height="${BH}" rx="${rx}" fill="${th.bg}"/>`;
   if(th.tex)g+=th.tex(cell,BW,BH,X,Y,cell);
   if(th.round)g+=`<rect x="${X(0)}" y="${Y(0)}" width="${cell*8}" height="${cell*9}" rx="${cell*.12}" fill="none" stroke="${th.frame}" stroke-width="${lw*1.7}"/>`;
-  else g+=`<rect x="${X(0)-cell*.12}" y="${Y(0)-cell*.12}" width="${cell*8.24}" height="${cell*9.24}" fill="none" stroke="${th.frame}" stroke-width="${Math.max(2,cell/27)}"/>`;
-  for(let j=0;j<10;j++)g+=`<line x1="${X(0)}" y1="${Y(j)}" x2="${X(8)}" y2="${Y(j)}" stroke="${th.line}" stroke-width="${lw}"/>`;
+  else g+=`<rect x="${X(0)-cell*.12}" y="${Y(0)-cell*.12}" width="${cell*8.24}" height="${cell*9.24}" rx="${cell*.2}" fill="none" stroke="${th.frame}" stroke-width="${Math.max(2,cell/27)}"/>
+    <rect x="${X(0)}" y="${Y(0)}" width="${cell*8}" height="${cell*9}" rx="${cell*.1}" fill="none" stroke="${th.line}" stroke-width="${lw}"/>`;
+  // đường biên lưới do khung bo tròn đảm nhận → chỉ vẽ các đường bên trong, tránh góc nhọn
+  for(let j=1;j<9;j++)g+=`<line x1="${X(0)}" y1="${Y(j)}" x2="${X(8)}" y2="${Y(j)}" stroke="${th.line}" stroke-width="${lw}"/>`;
   for(let i=0;i<9;i++){
-    if(i===0||i===8)g+=`<line x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(9)}" stroke="${th.line}" stroke-width="${lw}"/>`;
-    else g+=`<line x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(4)}" stroke="${th.line}" stroke-width="${lw}"/><line x1="${X(i)}" y1="${Y(5)}" x2="${X(i)}" y2="${Y(9)}" stroke="${th.line}" stroke-width="${lw}"/>`;
+    if(i===0||i===8)continue;
+    g+=`<line x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(4)}" stroke="${th.line}" stroke-width="${lw}"/><line x1="${X(i)}" y1="${Y(5)}" x2="${X(i)}" y2="${Y(9)}" stroke="${th.line}" stroke-width="${lw}"/>`;
   }
   // cung tướng
   [[0,2],[7,9]].forEach(([a,b])=>{g+=`<line x1="${X(3)}" y1="${Y(a)}" x2="${X(5)}" y2="${Y(b)}" stroke="${th.line}" stroke-width="${lw}"/><line x1="${X(5)}" y1="${Y(a)}" x2="${X(3)}" y2="${Y(b)}" stroke="${th.line}" stroke-width="${lw}"/>`});
