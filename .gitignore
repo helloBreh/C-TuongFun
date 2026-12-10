@@ -16,5 +16,4 @@ CLAUDE.local.md
 Thumbs.db
 
 # Ảnh tham khảo từ web khác (bản quyền của họ) — chỉ giữ ở máy
-docs/design-system/prototypes/*
-!docs/design-system/prototypes/README.md
+docs/design-system/prototypes/ref-*

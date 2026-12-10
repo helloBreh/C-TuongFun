@@ -6,9 +6,9 @@ Thư mục chứa ảnh tham khảo / prototype giao diện. Nguồn token màu,
 
 Repo là **public**. Ảnh chụp từ trang khác (ví dụ Xiangqi.one) có logo và hình vẽ thuộc bản quyền của họ, nên:
 
-- Ảnh trong thư mục này đã được `.gitignore` bỏ qua. Mỗi người tự giữ bản của mình ở máy.
+- Ảnh `ref-*` đã được `.gitignore` bỏ qua. Mỗi người tự giữ bản của mình ở máy.
 - Chỉ dùng để **tham khảo bố cục và ý tưởng**. Không copy logo, hình quân, texture bàn cờ hay đặt tên giống họ.
-- Ảnh do nhóm tự thiết kế (Stitch, Figma...) muốn commit thì dùng `git add -f <file>` và ghi nguồn vào bảng dưới.
+- Ảnh do nhóm tự thiết kế thì commit bình thường (không đặt tên bắt đầu bằng `ref-`).
 
 ## Quy ước đặt tên
 
@@ -25,6 +25,14 @@ Repo là **public**. Ảnh chụp từ trang khác (ví dụ Xiangqi.one) có lo
 
 ## Prototype của nhóm
 
-| Màn hình | Ảnh | Link Stitch | Ghi chú |
-|---|---|---|---|
-|  |  |  |  |
+Nguồn: `team-v1.html` (mở qua server tĩnh, đổi `?view=play|boards|pieces|mobile`, thêm `&dark=1` cho chế độ tối). Chỉ dùng token trong `DESIGN.md`; sông ghi 楚河 漢界, không có logo bên ngoài.
+
+| Ảnh | Nội dung |
+|---|---|
+| `play-vs-bot-desktop-light.png` | Màn hình chơi với máy 1280px: bàn cờ, đồng hồ, lịch sử nước đi, trợ lý AI |
+| `play-vs-bot-desktop-dark.png` | Như trên, chế độ tối |
+| `play-vs-bot-mobile-light.png` | Bản 375px, chat là nút nổi góc dưới phải |
+| `theme-boards.png` | 4 theme bàn: Gỗ đồng, Giấy dó, Mực tàu, Gỗ đêm |
+| `theme-pieces.png` | 3 bộ quân: Truyền thống, Sơn mài, Đồng vàng |
+
+Ký hiệu trên bàn: vòng đứt vàng đồng = ô vừa rời đi, quầng vàng đồng = quân vừa đi, viền vàng = quân đang chọn, chấm xanh = nước đi hợp lệ, vòng xanh = quân ăn được.

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C-TuongFun — Prototype v1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Serif:wght@700&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* Token lấy từ docs/design-system/DESIGN.md — không thêm màu ngoài danh sách */
+:root{
+  --primary:#B3261E;--on-primary:#FFFFFF;--secondary:#1F2A2E;--on-secondary:#FFFFFF;
+  --accent:#C9A227;--surface:#FAF6EE;--surface-alt:#F1E8D6;--on-surface:#2B2620;
+  --muted:#6E655A;--border:#DDD0B8;--board:#E8C88E;--board-line:#5A3E1B;
+  --piece-face:#FFF8E7;--piece-red:#B3261E;--piece-black:#1F2A2E;--hint:#2E7D32;--check:#E53935;
+  --r-sm:6px;--r-md:10px;--r-lg:16px;--r-full:9999px;
+  --s-xs:4px;--s-sm:8px;--s-md:16px;--s-lg:24px;--s-xl:40px;
+  --shadow:0 2px 4px rgba(0,0,0,.2);
+}
+.dark{
+  --surface:#17140F;--surface-alt:#231F18;--on-surface:#EFE6D6;--border:#3A3328;
+  --board:#8A6A3A;--board-line:#2A1C0B;--muted:#EFE6D6;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--surface);color:var(--on-surface);font:400 16px/1.6 "Be Vietnam Pro",sans-serif}
+h1{font:700 28px/1.3 "Noto Serif",serif}
+h2{font:600 20px/1.4 "Be Vietnam Pro",sans-serif}
+.label{font:500 14px/1.4 "Be Vietnam Pro",sans-serif;color:var(--muted)}
+.view{display:none}.view.on{display:block}
+
+/* ---- Màn hình chơi ---- */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:var(--s-md) var(--s-xl);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:var(--s-sm);font:700 22px/1 "Noto Serif",serif}
+.brand-mark{width:36px;height:36px}
+.nav{display:flex;gap:var(--s-lg)}.nav a{color:var(--muted);text-decoration:none;font:500 14px/1.4 "Be Vietnam Pro"}
+.nav a.cur{color:var(--on-surface);box-shadow:inset 0 -2px 0 var(--accent);padding-bottom:4px}
+.play{display:grid;grid-template-columns:auto 360px;gap:var(--s-xl);padding:var(--s-lg) var(--s-xl);justify-content:center}
+.player{display:flex;align-items:center;justify-content:space-between;padding:var(--s-sm) var(--s-md);background:var(--surface-alt);border-radius:var(--r-md);margin:var(--s-sm) 0}
+.player .who{display:flex;align-items:center;gap:var(--s-sm);font-weight:600}
+.dot{width:14px;height:14px;border-radius:var(--r-full)}
+.clock{font:600 20px/1 "Be Vietnam Pro";padding:6px 12px;border-radius:var(--r-sm);background:var(--surface)}
+.clock.run{background:var(--secondary);color:var(--on-secondary)}
+.side{display:flex;flex-direction:column;gap:var(--s-md)}
+.card{background:var(--surface-alt);border-radius:var(--r-lg);padding:var(--s-lg)}
+.moves{display:grid;grid-template-columns:28px 1fr 1fr;row-gap:6px;font-size:15px;margin-top:var(--s-sm)}
+.moves .n{color:var(--muted)}.moves .last{background:var(--accent);color:var(--secondary);border-radius:var(--r-sm);padding:0 6px;font-weight:600}
+.btns{display:flex;gap:var(--s-sm);margin-top:var(--s-md)}.card .btn{padding:12px 14px}
+.btn{white-space:nowrap;border:0;border-radius:var(--r-md);padding:12px 20px;font:600 14px/1 "Be Vietnam Pro";cursor:pointer}
+.btn.p{background:var(--primary);color:var(--on-primary)}.btn.s{background:var(--surface);color:var(--on-surface);border:1px solid var(--border)}
+.chat{display:flex;flex-direction:column;gap:var(--s-sm);margin-top:var(--s-sm)}
+.bub{padding:10px 14px;border-radius:var(--r-lg);font-size:14px;max-width:88%}
+.bub.u{background:var(--secondary);color:var(--on-secondary);align-self:flex-end}
+.bub.b{background:var(--surface);align-self:flex-start;border:1px solid var(--border)}
+.typing{font-size:13px;color:var(--muted)}
+.input{display:flex;gap:var(--s-sm);margin-top:var(--s-sm)}
+.input div{flex:1;border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;font-size:14px;color:var(--muted);background:var(--surface)}
+
+/* ---- Gallery ---- */
+.gallery{padding:var(--s-xl)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s-lg);margin-top:var(--s-lg)}
+.tile h2{margin-bottom:var(--s-sm)}
+.tile .box{background:var(--surface-alt);border-radius:var(--r-lg);padding:var(--s-md)}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-lg);margin-top:var(--s-lg)}
+
+/* ---- Mobile ---- */
+.m{width:375px;padding:var(--s-md)}
+.m .topbar{padding:var(--s-sm) 0}
+.fab{position:fixed;right:16px;bottom:16px;width:56px;height:56px;border-radius:var(--r-full);background:var(--secondary);color:var(--on-secondary);display:grid;place-items:center;box-shadow:var(--shadow);font-size:24px}
+</style>
+</head>
+<body>
+
+<!-- Màn hình chơi (desktop) -->
+<section class="view" id="play">
+  <header class="topbar">
+    <div class="brand"><svg class="brand-mark" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="var(--piece-face)" stroke="var(--primary)" stroke-width="2"/><circle cx="18" cy="18" r="12.5" fill="none" stroke="var(--primary)" stroke-width="1"/><text x="18" y="24.5" text-anchor="middle" font-family="Noto Serif SC" font-weight="900" font-size="17" fill="var(--primary)">帥</text></svg>C-TuongFun</div>
+    <nav class="nav"><a class="cur">Chơi với máy</a><a>Chơi với người</a><a>Luật chơi</a><a>Cài đặt</a></nav>
+  </header>
+  <main class="play">
+    <div>
+      <div class="player"><div class="who"><span class="dot" style="background:var(--piece-black)"></span>Máy · Trung bình</div><span class="clock">09:42</span></div>
+      <div id="board-main"></div>
+      <div class="player"><div class="who"><span class="dot" style="background:var(--piece-red)"></span>Bạn (Đỏ)</div><span class="clock run">08:15</span></div>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h2>Nước đi</h2>
+        <div class="moves">
+          <span class="n">1.</span><span>Pháo 2 bình 5</span><span>Mã 8 tiến 7</span>
+          <span class="n">2.</span><span>Mã 2 tiến 3</span><span>Xe 9 bình 8</span>
+          <span class="n">3.</span><span>Xe 1 bình 2</span><span>Pháo 8 tiến 4</span>
+          <span class="n">4.</span><span>Binh 3 tiến 1</span><span class="last">Mã 2 tiến 3</span>
+        </div>
+        <div class="btns"><button class="btn p">Gợi ý nước đi</button><button class="btn s">Đi lại</button><button class="btn s">Xin hòa</button></div>
+      </div>
+      <div class="card">
+        <h2>Trợ lý cờ</h2>
+        <div class="chat">
+          <div class="bub u">Vì sao máy lại đi Mã 2 tiến 3?</div>
+          <div class="bub b">Mã ra để bảo vệ Tốt 3 và chuẩn bị đưa Xe ra cánh trái. Bạn có thể cân nhắc Mã 8 tiến 7 để cân bằng thế trận.</div>
+          <div class="typing">Trợ lý đang trả lời…</div>
+        </div>
+        <div class="input"><div>Hỏi về luật hoặc nước đi…</div><button class="btn s">Gửi</button></div>
+      </div>
+    </aside>
+  </main>
+</section>
+
+<!-- Theme bàn cờ -->
+<section class="view gallery" id="boards">
+  <h1>Theme bàn cờ</h1>
+  <p class="label">Chỉ dùng token màu của design system</p>
+  <div class="grid" id="board-grid"></div>
+</section>
+
+<!-- Bộ quân -->
+<section class="view gallery" id="pieces">
+  <h1>Bộ quân cờ</h1>
+  <p class="label">Chữ Hán luôn khác nhau giữa Đỏ và Đen — không phân biệt chỉ bằng màu</p>
+  <div class="pgrid" id="piece-grid"></div>
+</section>
+
+<!-- Mobile -->
+<section class="view m" id="mobile">
+  <header class="topbar"><div class="brand" style="font-size:18px"><svg class="brand-mark" viewBox="0 0 36 36" style="width:28px;height:28px"><circle cx="18" cy="18" r="16" fill="var(--piece-face)" stroke="var(--primary)" stroke-width="2"/><text x="18" y="24.5" text-anchor="middle" font-family="Noto Serif SC" font-weight="900" font-size="17" fill="var(--primary)">帥</text></svg>C-TuongFun</div><span class="label">☰</span></header>
+  <div class="player"><div class="who"><span class="dot" style="background:var(--piece-black)"></span>Máy</div><span class="clock">09:42</span></div>
+  <div id="board-mobile"></div>
+  <div class="player"><div class="who"><span class="dot" style="background:var(--piece-red)"></span>Bạn</div><span class="clock run">08:15</span></div>
+  <div class="btns"><button class="btn p" style="flex:1">Gợi ý</button><button class="btn s">Đi lại</button><button class="btn s">Hòa</button></div>
+  <div class="fab">💬</div>
+</section>
+
+<script>
+// Bộ chữ: Đỏ và Đen dùng chữ khác nhau
+const CH = {
+  r:{k:'帥',a:'仕',b:'相',n:'傌',r:'俥',c:'炮',p:'兵'},
+  b:{k:'將',a:'士',b:'象',n:'馬',r:'車',c:'砲',p:'卒'}
+};
+// Thế cờ mẫu (FEN) sau vài nước khai cuộc
+const FEN = 'r1bakabr1/9/1cn4c1/p1p1p1p1p/9/6P2/P1P1P3P/1C2C1N2/9/RNBAKAB1R';
+const LAST = {from:[1,0],to:[2,2]};   // [cột, hàng] — Mã Đen vừa đi
+const SEL  = [4,7];                   // Pháo Đỏ đang chọn
+
+function parse(fen){const rows=fen.split('/'),out=[];rows.forEach((row,y)=>{let x=0;for(const c of row){if(/\d/.test(c))x+=+c;else{out.push({x,y,side:c===c.toUpperCase()?'r':'b',t:c.toLowerCase()});x++}}});return out}
+
+// theme bàn: nền, đường kẻ, viền ngoài
+const BOARD_THEMES = {
+  'Gỗ đồng':   {bg:'var(--board)',line:'var(--board-line)',frame:'var(--board-line)'},
+  'Giấy dó':   {bg:'var(--surface)',line:'var(--board-line)',frame:'var(--primary)'},
+  'Mực tàu':   {bg:'var(--surface-alt)',line:'var(--secondary)',frame:'var(--secondary)'},
+  'Gỗ đêm':    {bg:'#8A6A3A',line:'#2A1C0B',frame:'var(--accent)'},
+};
+// bộ quân
+const PIECE_SETS = {
+  'Truyền thống': (side)=>({face:'var(--piece-face)',ink:side==='r'?'var(--piece-red)':'var(--piece-black)',ring:side==='r'?'var(--piece-red)':'var(--piece-black)'}),
+  'Sơn mài':      (side)=>({face:side==='r'?'var(--piece-red)':'var(--piece-black)',ink:'var(--piece-face)',ring:'var(--piece-face)'}),
+  'Đồng vàng':    (side)=>({face:'var(--piece-face)',ink:side==='r'?'var(--piece-red)':'var(--piece-black)',ring:'var(--accent)'}),
+};
+
+function pieceSVG(cx,cy,R,side,t,set,lift){
+  const s=PIECE_SETS[set](side);
+  return `<g ${lift?'transform="translate(0,-2)"':''}>
+    <circle cx="${cx}" cy="${cy+ (lift?4:2)}" r="${R}" fill="rgba(0,0,0,${lift?.3:.2})"/>
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.face}" stroke="${s.ring}" stroke-width="${R*.07}"/>
+    <circle cx="${cx}" cy="${cy}" r="${R*.8}" fill="none" stroke="${s.ring}" stroke-width="${R*.035}"/>
+    <text x="${cx}" y="${cy}" dy="0.35em" text-anchor="middle" font-family="Noto Serif SC" font-weight="900" font-size="${R*1.1}" fill="${s.ink}">${CH[side][t]}</text></g>`;
+}
+
+function boardSVG({cell=56,theme='Gỗ đồng',set='Truyền thống',pieces=true,marks=true,coords=true}={}){
+  const th=BOARD_THEMES[theme],pad=cell*.75,W=cell*8+pad*2,H=cell*9+pad*2,X=i=>pad+i*cell,Y=j=>pad+j*cell,lw=Math.max(1.2,cell/37);
+  let g=`<rect x="0" y="0" width="${W}" height="${H}" rx="16" fill="${th.bg}"/>`;
+  g+=`<rect x="${X(0)-cell*.18}" y="${Y(0)-cell*.18}" width="${cell*8+cell*.36}" height="${cell*9+cell*.36}" fill="none" stroke="${th.frame}" stroke-width="${lw*1.6}"/>`;
+  for(let j=0;j<10;j++)g+=`<line x1="${X(0)}" y1="${Y(j)}" x2="${X(8)}" y2="${Y(j)}" stroke="${th.line}" stroke-width="${lw}"/>`;
+  for(let i=0;i<9;i++){
+    if(i===0||i===8)g+=`<line x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(9)}" stroke="${th.line}" stroke-width="${lw}"/>`;
+    else g+=`<line x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(4)}" stroke="${th.line}" stroke-width="${lw}"/><line x1="${X(i)}" y1="${Y(5)}" x2="${X(i)}" y2="${Y(9)}" stroke="${th.line}" stroke-width="${lw}"/>`;
+  }
+  // cung tướng
+  [[0,2],[7,9]].forEach(([a,b])=>{g+=`<line x1="${X(3)}" y1="${Y(a)}" x2="${X(5)}" y2="${Y(b)}" stroke="${th.line}" stroke-width="${lw}"/><line x1="${X(5)}" y1="${Y(a)}" x2="${X(3)}" y2="${Y(b)}" stroke="${th.line}" stroke-width="${lw}"/>`});
+  // hoa thị
+  const star=(i,j)=>{const d=cell*.1,L=cell*.18;let s='';[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{if((i===0&&sx<0)||(i===8&&sx>0))return;const x=X(i)+sx*d,y=Y(j)+sy*d;s+=`<polyline points="${x+sx*L},${y} ${x},${y} ${x},${y+sy*L}" fill="none" stroke="${th.line}" stroke-width="${lw}"/>`});return s};
+  [[1,2],[7,2],[1,7],[7,7]].forEach(p=>g+=star(...p));[0,2,4,6,8].forEach(i=>{g+=star(i,3);g+=star(i,6)});
+  // sông
+  g+=`<text x="${X(2)}" y="${(Y(4)+Y(5))/2}" dy="0.35em" text-anchor="middle" font-family="Noto Serif SC" font-weight="700" font-size="${cell*.5}" fill="${th.line}" opacity=".75" letter-spacing="${cell*.25}">楚河</text>`;
+  g+=`<text x="${X(6)}" y="${(Y(4)+Y(5))/2}" dy="0.35em" text-anchor="middle" font-family="Noto Serif SC" font-weight="700" font-size="${cell*.5}" fill="${th.line}" opacity=".75" letter-spacing="${cell*.25}">漢界</text>`;
+  if(coords){for(let i=0;i<9;i++){g+=`<text x="${X(i)}" y="${pad*.32}" text-anchor="middle" font-family="Be Vietnam Pro" font-size="${cell*.22}" fill="${th.line}" opacity=".7">${i+1}</text><text x="${X(i)}" y="${H-pad*.12}" text-anchor="middle" font-family="Be Vietnam Pro" font-size="${cell*.22}" fill="${th.line}" opacity=".7">${9-i}</text>`}}
+  if(pieces){
+    if(marks){
+      // nước đi cuối: ô cũ là vòng tròn đứt, ô mới có quầng vàng đồng
+      g+=`<circle cx="${X(LAST.from[0])}" cy="${Y(LAST.from[1])}" r="${cell*.2}" fill="none" stroke="var(--accent)" stroke-width="${lw*1.6}" stroke-dasharray="4 3"/>`;
+      g+=`<circle cx="${X(LAST.to[0])}" cy="${Y(LAST.to[1])}" r="${cell*.5}" fill="var(--accent)" opacity=".45"/>`;
+    }
+    parse(FEN).forEach(p=>{const lift=marks&&p.x===SEL[0]&&p.y===SEL[1];if(lift)g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${cell*.5}" fill="none" stroke="var(--accent)" stroke-width="${lw*2}"/>`;g+=pieceSVG(X(p.x),Y(p.y),cell*.44*(lift?1.05:1),p.side,p.t,set,lift)});
+    if(marks){[[3,7],[2,7],[5,7],[4,8]].forEach(([i,j])=>g+=`<circle cx="${X(i)}" cy="${Y(j)}" r="${cell*.11}" fill="var(--hint)" opacity=".85"/>`);
+      // Pháo ăn qua ngòi: vòng xanh quanh quân bị ăn được
+      g+=`<circle cx="${X(4)}" cy="${Y(3)}" r="${cell*.48}" fill="none" stroke="var(--hint)" stroke-width="${lw*2.2}"/>`;}
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Bàn cờ">${g}</svg>`;
+}
+
+// sample 2x3 quân cho gallery bộ quân
+function pieceSample(set,dark){
+  const c=72,W=c*3+c,H=c*2+c,pad=c*.5;
+  const items=[['r','b'],['b','r'],['r','c'],['b','n'],['r','k'],['b','p']];
+  let g=`<rect width="${W}" height="${H}" rx="16" fill="${dark?'#8A6A3A':'var(--board)'}"/>`;
+  for(let j=0;j<2;j++)g+=`<line x1="0" y1="${pad+c*.5+j*c*1.1}" x2="${W}" y2="${pad+c*.5+j*c*1.1}" stroke="${dark?'#2A1C0B':'var(--board-line)'}" stroke-width="1.5"/>`;
+  for(let i=0;i<3;i++)g+=`<line x1="${pad+c*.5+i*c*1.1}" y1="0" x2="${pad+c*.5+i*c*1.1}" y2="${H}" stroke="${dark?'#2A1C0B':'var(--board-line)'}" stroke-width="1.5"/>`;
+  items.forEach(([s,t],k)=>{const i=k%3,j=Math.floor(k/3);g+=pieceSVG(pad+c*.5+i*c*1.1,pad+c*.5+j*c*1.1,c*.46,s,t,set)});
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
+}
+
+const q=new URLSearchParams(location.search),view=q.get('view')||'play';
+if(q.get('dark'))document.documentElement.classList.add('dark');
+document.getElementById(view).classList.add('on');
+const isDark=!!q.get('dark');
+document.getElementById('board-main').innerHTML=boardSVG({cell:62,theme:isDark?'Gỗ đêm':'Gỗ đồng',set:q.get('set')||'Truyền thống'});
+document.getElementById('board-mobile').innerHTML=boardSVG({cell:38,theme:isDark?'Gỗ đêm':'Gỗ đồng',coords:false});
+document.getElementById('board-mobile').firstChild.setAttribute('width','100%');document.getElementById('board-mobile').firstChild.removeAttribute('height');
+document.getElementById('board-grid').innerHTML=Object.keys(BOARD_THEMES).map(t=>`<div class="tile"><h2>${t}</h2><div class="box">${boardSVG({cell:30,theme:t,pieces:false,coords:false}).replace(/width="[\d.]+" height="[\d.]+"/,'width="100%"')}</div></div>`).join('');
+document.getElementById('piece-grid').innerHTML=Object.keys(PIECE_SETS).map(s=>`<div class="tile"><h2>${s}</h2><div class="box">${pieceSample(s,isDark)}</div></div>`).join('');
+</script>
+</body>
+</html>
