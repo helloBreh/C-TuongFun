@@ -1,0 +1,45 @@
+{
+  "name": "co-tuong-up",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Web chơi Cờ Tướng Úp (Mystery Xiangqi) & Cờ Tướng cổ điển với giao diện gỗ sơn mài, quân Hồi văn và Trợ lý AI Claude",
+  "scripts": {
+    "dev": "node ./scripts/run-next.mjs dev -H 127.0.0.1 -p 3000",
+    "build": "node ./scripts/run-next.mjs build",
+    "start": "node ./scripts/run-next.mjs start -H 127.0.0.1 -p 3000",
+    "lint": "node ./node_modules/eslint/bin/eslint.js .",
+    "typecheck": "node ./node_modules/typescript/bin/tsc --noEmit",
+    "test": "node ./node_modules/vitest/vitest.mjs run",
+    "test:watch": "node ./node_modules/vitest/vitest.mjs",
+    "test:coverage": "node ./node_modules/vitest/vitest.mjs run --coverage",
+    "test:e2e": "node ./node_modules/@playwright/test/cli.js test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "next": "^15.3.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@playwright/test": "^1.52.0",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitest/coverage-v8": "^3.1.3",
+    "autoprefixer": "^10.4.21",
+    "eslint": "^9.25.0",
+    "eslint-config-next": "^15.3.0",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.3"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "optionalDependencies": {
+    "@next/swc-wasm-nodejs": "^15.5.29"
+  }
+}
