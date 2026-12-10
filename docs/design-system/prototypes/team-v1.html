@@ -16,6 +16,7 @@
   /* TOKEN ĐỀ XUẤT (chưa có trong DESIGN.md — chờ người phụ trách design duyệt): quân Đỏ đỏ nâu, quân Đen xanh lục, viền gỗ, chữ kem */
   --piece-red-fill:#9C3A1E;--piece-red-fill-hi:#BC552D;--piece-green-fill:#22463A;--piece-green-fill-hi:#35614F;
   --piece-rim:#E2B57A;--piece-rim-dark:#A06A34;--piece-ink-light:#F6EAC9;
+  --board-paper:#F5F2E9;--board-frame:#D9774F;
   --r-sm:6px;--r-md:10px;--r-lg:16px;--r-full:9999px;
   --s-xs:4px;--s-sm:8px;--s-md:16px;--s-lg:24px;--s-xl:40px;
   --shadow:0 2px 4px rgba(0,0,0,.2);
@@ -60,7 +61,7 @@ h2{font:600 20px/1.4 "Be Vietnam Pro",sans-serif}
 
 /* ---- Gallery ---- */
 .gallery{padding:var(--s-xl)}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s-lg);margin-top:var(--s-lg)}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s-lg);margin-top:var(--s-lg)}
 .tile h2{margin-bottom:var(--s-sm)}
 .tile .box{background:var(--surface-alt);border-radius:var(--r-lg);padding:var(--s-md)}
 .pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--s-lg);margin-top:var(--s-lg)}
@@ -118,7 +119,7 @@ h2{font:600 20px/1.4 "Be Vietnam Pro",sans-serif}
 <!-- Theme bàn cờ -->
 <section class="view gallery" id="boards">
   <h1>Theme bàn cờ</h1>
-  <p class="label">Chỉ dùng token màu của design system</p>
+  <p class="label">Giấy kem (mặc định) dùng token đề xuất board-paper / board-frame; các theme khác dùng token có sẵn</p>
   <div class="grid" id="board-grid"></div>
 </section>
 
@@ -154,6 +155,7 @@ function parse(fen){const rows=fen.split('/'),out=[];rows.forEach((row,y)=>{let 
 
 // theme bàn: nền, đường kẻ, viền ngoài
 const BOARD_THEMES = {
+  'Giấy kem':  {bg:'var(--board-paper)',line:'var(--secondary)',frame:'var(--board-frame)'},
   'Gỗ đồng':   {bg:'var(--board)',line:'var(--board-line)',frame:'var(--board-line)'},
   'Giấy dó':   {bg:'var(--surface)',line:'var(--board-line)',frame:'var(--primary)'},
   'Mực tàu':   {bg:'var(--surface-alt)',line:'var(--secondary)',frame:'var(--secondary)'},
@@ -182,7 +184,7 @@ function pieceSVG(cx,cy,R,side,t,set,lift){
     <text x="${cx}" y="${cy}" dy="0.35em" text-anchor="middle" font-family="Noto Serif SC" font-weight="900" font-size="${R*1.1}" fill="${s.ink}">${CH[side][t]}</text></g>`;
 }
 
-function boardSVG({cell=56,theme='Gỗ đồng',set='Đỏ – Lục',pieces=true,marks=true,coords=true}={}){
+function boardSVG({cell=56,theme='Giấy kem',set='Đỏ – Lục',pieces=true,marks=true,coords=true}={}){
   const th=BOARD_THEMES[theme],pad=cell*.75,W=cell*8+pad*2,H=cell*9+pad*2,X=i=>pad+i*cell,Y=j=>pad+j*cell,lw=Math.max(1.2,cell/37);
   let g=`<rect x="0" y="0" width="${W}" height="${H}" rx="16" fill="${th.bg}"/>`;
   g+=`<rect x="${X(0)-cell*.18}" y="${Y(0)-cell*.18}" width="${cell*8+cell*.36}" height="${cell*9+cell*.36}" fill="none" stroke="${th.frame}" stroke-width="${lw*1.6}"/>`;
@@ -229,8 +231,8 @@ const q=new URLSearchParams(location.search),view=q.get('view')||'play';
 if(q.get('dark'))document.documentElement.classList.add('dark');
 document.getElementById(view).classList.add('on');
 const isDark=!!q.get('dark');
-document.getElementById('board-main').innerHTML=boardSVG({cell:62,theme:isDark?'Gỗ đêm':'Gỗ đồng',set:q.get('set')||'Đỏ – Lục'});
-document.getElementById('board-mobile').innerHTML=boardSVG({cell:38,theme:isDark?'Gỗ đêm':'Gỗ đồng',coords:false});
+document.getElementById('board-main').innerHTML=boardSVG({cell:62,theme:'Giấy kem',set:q.get('set')||'Đỏ – Lục'});
+document.getElementById('board-mobile').innerHTML=boardSVG({cell:38,theme:'Giấy kem',coords:false});
 document.getElementById('board-mobile').firstChild.setAttribute('width','100%');document.getElementById('board-mobile').firstChild.removeAttribute('height');
 document.getElementById('board-grid').innerHTML=Object.keys(BOARD_THEMES).map(t=>`<div class="tile"><h2>${t}</h2><div class="box">${boardSVG({cell:30,theme:t,pieces:false,coords:false}).replace(/width="[\d.]+" height="[\d.]+"/,'width="100%"')}</div></div>`).join('');
 document.getElementById('piece-grid').innerHTML=Object.keys(PIECE_SETS).map(s=>`<div class="tile"><h2>${s}</h2><div class="box">${pieceSample(s,isDark)}</div></div>`).join('');
