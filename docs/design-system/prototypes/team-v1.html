@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>C-TuongFun — Prototype v1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Serif:wght@700&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Serif:wght@700&family=Noto+Serif+SC:wght@700;900&family=LXGW+WenKai+TC:wght@700&display=swap" rel="stylesheet">
 <style>
 /* Token lấy từ docs/design-system/DESIGN.md — không thêm màu ngoài danh sách */
 :root{
@@ -17,6 +17,10 @@
   --piece-red-fill:#9C3A1E;--piece-red-fill-hi:#BC552D;--piece-green-fill:#22463A;--piece-green-fill-hi:#35614F;
   --piece-rim:#E2B57A;--piece-rim-dark:#A06A34;--piece-ink-light:#F6EAC9;
   --board-paper:#F4F5EF;--board-frame:#D9774F;
+  /* TOKEN ĐỀ XUẤT bộ quân theo ảnh mẫu (r = Đỏ, b = Đen) */
+  --pc-flat-r:#DA7757;--pc-flat-b:#383530;--pc-band-r:#EEC9AF;--pc-band-b:#E0D9C7;--pc-ink:#FFF3E3;--pc-ink-white:#FEFEF4;
+  --pc-orange-r:#E58761;--pc-orange-edge-r:#B9573A;--pc-orange-b:#2B2B2B;--pc-orange-edge-b:#141410;
+  --pc-amber-r:#C7694F;--pc-amber-edge-r:#713928;--pc-amber-b:#4D4A45;--pc-amber-edge-b:#1F201B;
   --r-sm:6px;--r-md:10px;--r-lg:16px;--r-full:9999px;
   --s-xs:4px;--s-sm:8px;--s-md:16px;--s-lg:24px;--s-xl:40px;
   --shadow:0 2px 4px rgba(0,0,0,.2);
@@ -64,8 +68,8 @@ h2{font:600 20px/1.4 "Be Vietnam Pro",sans-serif}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-lg);margin-top:var(--s-lg)}
 .tile h2{margin-bottom:var(--s-sm)}
 .tile .box{background:var(--surface-alt);border-radius:var(--r-lg);padding:var(--s-md)}
-#board-grid .box{background:none;padding:0}#board-grid svg{display:block;border-radius:16px;box-shadow:var(--shadow)}
-.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--s-lg);margin-top:var(--s-lg)}
+#board-grid .box,#piece-grid .box{background:none;padding:0}#board-grid svg{display:block;border-radius:16px;box-shadow:var(--shadow)}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-lg);margin-top:var(--s-lg)}
 
 /* ---- Mobile ---- */
 .m{width:375px;padding:var(--s-md)}
@@ -78,16 +82,17 @@ h2{font:600 20px/1.4 "Be Vietnam Pro",sans-serif}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--piece-rim)"/><stop offset="1" stop-color="var(--piece-rim-dark)"/></linearGradient>
   <radialGradient id="face-r" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="var(--piece-red-fill-hi)"/><stop offset="1" stop-color="var(--piece-red-fill)"/></radialGradient>
+  <radialGradient id="gloss" cx=".45" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
   <radialGradient id="face-b" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="var(--piece-green-fill-hi)"/><stop offset="1" stop-color="var(--piece-green-fill)"/></radialGradient>
 
-  <!-- Icon quân cờ tự vẽ (khung 100x100). Màu chính = fill của <use>, chi tiết khoét = var(--hole) -->
-  <symbol id="ico-r" viewBox="0 0 100 100"><path d="M22 34 Q50 14 84 26 L82 34 Q52 26 26 42 Z"/><path d="M46 40 H80 V68 H46 Z"/><path d="M52 46 H74 V60 H52 Z" fill="var(--hole)"/><path d="M14 74 L46 60 L50 66 L18 80 Z"/><circle cx="40" cy="70" r="18"/><circle cx="40" cy="70" r="11" fill="var(--hole)"/><circle cx="40" cy="70" r="4.5"/><path d="M40 59 V81 M29 70 H51" stroke="currentColor" stroke-width="2.6"/></symbol>
-  <symbol id="ico-c" viewBox="0 0 100 100"><path d="M26 54 L70 30 Q82 25 85 36 Q87 44 78 48 L36 70 Z"/><circle cx="80" cy="38" r="4" fill="var(--hole)"/><circle cx="40" cy="66" r="17"/><circle cx="40" cy="66" r="9.5" fill="var(--hole)"/><circle cx="40" cy="66" r="4"/></symbol>
-  <symbol id="ico-n" viewBox="0 0 100 100"><path d="M30 84 H72 Q70 70 66 62 Q74 48 70 36 Q64 20 46 20 L42 12 L36 22 Q26 28 22 42 Q20 50 26 54 Q32 56 40 50 Q46 48 46 54 Q42 64 30 74 Z"/><circle cx="48" cy="32" r="3.6" fill="var(--hole)"/><path d="M26 48 Q29 47 30 50" stroke="var(--hole)" stroke-width="2.4" fill="none" stroke-linecap="round"/></symbol>
-  <symbol id="ico-b" viewBox="0 0 100 100"><path d="M72 86 V60 Q84 52 84 36 Q82 14 56 14 Q32 14 26 34 Q22 48 26 60 Q30 72 24 80 Q20 86 26 88 Q34 90 36 80 Q38 70 40 64 Q46 68 52 66 V86 Z"/><path d="M54 28 Q72 26 74 42 Q74 56 60 58 Q54 46 54 28 Z" fill="none" stroke="var(--hole)" stroke-width="3.4" stroke-linejoin="round"/><circle cx="40" cy="36" r="3.8" fill="var(--hole)"/><path d="M42 58 Q36 62 30 58" fill="none" stroke="var(--hole)" stroke-width="3.2" stroke-linecap="round"/></symbol>
-  <symbol id="ico-a" viewBox="0 0 100 100"><path d="M50 16 L78 28 Q78 62 50 84 Q22 62 22 28 Z"/><path d="M50 28 L66 35 Q66 58 50 72 Q34 58 34 35 Z" fill="none" stroke="var(--hole)" stroke-width="3"/><path d="M50 38 V60 M41 48 H59" stroke="var(--hole)" stroke-width="3.4" stroke-linecap="round"/></symbol>
-  <symbol id="ico-k" viewBox="0 0 100 100"><path d="M48 26 V14 Q56 6 66 12 Q58 14 54 26 Z"/><path d="M26 60 Q26 26 50 24 Q74 26 74 60 Z"/><circle cx="50" cy="44" r="5" fill="var(--hole)"/><rect x="20" y="58" width="60" height="8" rx="3"/><path d="M28 66 H72 L74 84 L62 78 V70 H38 V78 L26 84 Z"/><path d="M40 70 H60 V76 H40 Z" fill="var(--hole)"/></symbol>
-  <symbol id="ico-p" viewBox="0 0 100 100"><circle cx="50" cy="30" r="12"/><path d="M40 44 H60 L57 52 H43 Z"/><path d="M34 78 Q34 60 44 52 H56 Q66 60 66 78 Z"/><rect x="28" y="76" width="44" height="8" rx="3"/></symbol>
+  <!-- Icon quân cờ tự vẽ (khung 100x100), nét đậm, chiếm gần hết khung. Màu chính = fill của <use>, chi tiết khoét = var(--hole) -->
+  <symbol id="ico-r" viewBox="0 0 100 100"><path d="M16 30 Q48 12 88 16 L88 26 Q54 24 22 42 Z"/><path d="M48 40 H86 V72 H48 Z"/><path d="M56 47 H78 V64 H56 Z" fill="var(--hole)"/><path d="M84 72 H90 V80 H60 V74 Z"/><circle cx="36" cy="66" r="22"/><circle cx="36" cy="66" r="13" fill="var(--hole)"/><circle cx="36" cy="66" r="6"/></symbol>
+  <symbol id="ico-c" viewBox="0 0 100 100"><path d="M30 54 L76 22 Q90 14 94 28 Q96 38 86 44 L44 74 Z"/><circle cx="86" cy="32" r="5" fill="var(--hole)"/><circle cx="36" cy="66" r="22"/><circle cx="36" cy="66" r="13" fill="var(--hole)"/><circle cx="36" cy="66" r="6"/></symbol>
+  <symbol id="ico-n" viewBox="0 0 100 100"><path d="M30 90 H80 Q80 68 72 56 Q82 40 76 26 Q68 10 50 10 L46 2 L38 14 Q24 22 18 40 Q14 52 22 58 Q30 62 40 54 Q48 50 48 60 Q42 74 30 82 Z"/><circle cx="50" cy="28" r="4.5" fill="var(--hole)"/><circle cx="24" cy="50" r="2.6" fill="var(--hole)"/></symbol>
+  <symbol id="ico-b" viewBox="0 0 100 100"><path d="M30 18 Q52 6 74 14 Q92 22 92 44 V88 H56 V74 Q48 78 42 74 Q40 86 30 86 Q18 86 18 76 Q18 66 28 66 Q34 66 34 72 Q36 64 34 58 Q14 54 14 38 Q14 24 30 18 Z"/><path d="M58 26 Q80 28 80 48 Q80 64 62 62" fill="none" stroke="var(--hole)" stroke-width="4.5" stroke-linecap="round"/><circle cx="38" cy="34" r="5" fill="var(--hole)"/><path d="M40 58 Q48 64 56 58" fill="none" stroke="var(--hole)" stroke-width="4" stroke-linecap="round"/></symbol>
+  <symbol id="ico-a" viewBox="0 0 100 100"><path d="M50 8 L86 22 Q86 64 50 92 Q14 64 14 22 Z"/><path d="M50 22 L72 31 Q72 60 50 78 Q28 60 28 31 Z" fill="none" stroke="var(--hole)" stroke-width="4"/><path d="M50 36 V62 M39 48 H61" stroke="var(--hole)" stroke-width="5" stroke-linecap="round"/></symbol>
+  <symbol id="ico-k" viewBox="0 0 100 100"><path d="M48 22 V8 Q58 0 70 8 Q60 10 56 22 Z"/><path d="M20 60 Q20 20 50 18 Q80 20 80 60 Z"/><circle cx="50" cy="40" r="6" fill="var(--hole)"/><rect x="12" y="56" width="76" height="11" rx="4"/><path d="M20 67 H80 L86 94 L68 86 V75 H32 V86 L14 94 Z"/><path d="M38 72 H62 V80 H38 Z" fill="var(--hole)"/></symbol>
+  <symbol id="ico-p" viewBox="0 0 100 100"><circle cx="50" cy="24" r="15"/><path d="M36 42 H64 L60 52 H40 Z"/><path d="M28 82 Q28 60 42 50 H58 Q72 60 72 82 Z"/><rect x="20" y="80" width="60" height="11" rx="4"/></symbol>
 </defs></svg>
 
 <!-- Màn hình chơi (desktop) -->
@@ -136,7 +141,7 @@ h2{font:600 20px/1.4 "Be Vietnam Pro",sans-serif}
 <!-- Bộ quân -->
 <section class="view gallery" id="pieces">
   <h1>Bộ quân cờ</h1>
-  <p class="label">Bộ chữ: Đỏ và Đen khác chữ Hán. Bộ hình ảnh: cùng icon, vòng trong Đỏ liền / Đen đứt — không phân biệt chỉ bằng màu</p>
+  <p class="label">6 bộ theo ảnh mẫu. Bộ chữ: Đỏ và Đen khác chữ Hán. Bộ biểu tượng: hai bên cùng icon, phân biệt bằng mặt sáng (cam) / tối (than), không chỉ bằng sắc màu</p>
   <div class="pgrid" id="piece-grid"></div>
 </section>
 
@@ -173,90 +178,117 @@ function noise(id,freq,oct,seed,color,k,c,table){
   return `<filter id="${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="${oct}" seed="${seed}"/>
   <feColorMatrix type="matrix" values="0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  ${k} 0 0 0 ${c}"/>${table?`<feComponentTransfer><feFuncA type="table" tableValues="${table}"/></feComponentTransfer>`:''}<feComposite in2="SourceAlpha" operator="in"/></filter>`;
 }
-// sóng tranh khắc: cụm sóng cuộn bám mép trái, vẽ ở góc trên-trái rồi lật cho 3 góc còn lại
-function waveCorner(sz,col,foam){
-  const u=sz/100;const P=(d)=>d.replace(/-?\d+(\.\d+)?/g,n=>(+n*u).toFixed(1));
-  const curl=(x,y,r)=>`<path d="${P(`M${x-r} ${y} a${r} ${r} 0 1 1 ${r*1.6} ${r*.9} q${-r*.9} ${r*.2} ${-r*.9} ${-r*.8}`)}" fill="none" stroke="${foam}" stroke-width="${1.8*u}" stroke-linecap="round"/>`;
-  return `<path d="${P('M0 0 H46 Q34 2 30 10 Q27 18 34 22 Q24 26 18 20 Q20 32 30 36 Q20 42 12 36 Q12 50 24 54 Q14 62 6 56 Q6 70 16 76 Q8 84 0 82 Z')}" fill="${col}"/>
-  <path d="${P('M2 6 Q12 2 22 6 M2 12 Q10 8 18 12 M2 26 Q8 22 14 26 M2 34 Q8 30 12 34 M2 50 Q6 46 12 50 M2 58 Q6 54 10 58 M2 72 Q6 68 10 72 M30 4 Q36 2 42 4')}" fill="none" stroke="${foam}" stroke-width="${1.1*u}" stroke-linecap="round" opacity=".9"/>
-  ${curl(26,14,6)}${curl(14,30,6)}${curl(18,48,6.5)}${curl(8,68,5)}${curl(38,6,4)}
-  <path d="${P('M4 8 Q10 4 18 6 M4 20 Q8 16 12 18 M3 44 Q6 40 10 42 M2 62 Q5 58 8 60')}" fill="none" stroke="${foam}" stroke-width="${1.4*u}" stroke-linecap="round"/>
-  ${[[52,6,2.2],[58,12,1.6],[50,14,1.4],[36,30,1.6],[30,46,1.8],[22,66,1.6],[14,90,2],[6,96,1.4],[64,4,1.2]].map(([x,y,r])=>`<circle cx="${x*u}" cy="${y*u}" r="${r*u}" fill="${col}"/>`).join('')}`;
+// sóng tranh khắc ở góc trên-trái (lật cho 3 góc còn lại). m = bề rộng lề ngoài khung.
+// Mỗi ngọn sóng là một đĩa xanh có các vòng khắc trắng cuộn vào trong, kèm bọt sóng li ti.
+function waveCorner(m,col,foam){
+  const P=(x,y,r,a)=>`${(x+r*Math.cos(a)).toFixed(1)} ${(y+r*Math.sin(a)).toFixed(1)}`;
+  const arc=(x,y,r,a0,a1,w)=>`<path d="M${P(x,y,r,a0)} A${r.toFixed(1)} ${r.toFixed(1)} 0 ${a1-a0>Math.PI?1:0} 1 ${P(x,y,r,a1)}" fill="none" stroke="${foam}" stroke-width="${w.toFixed(2)}" stroke-linecap="round"/>`;
+  const crest=(x,y,r,rot)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/>`
+    +[.8,.6,.4].map((k,i)=>arc(x,y,r*k,rot,rot+Math.PI*(1.45-i*.2),r*.09)).join('')
+    +[[1.22,-.15,.13],[1.4,.1,.09],[1.25,.4,.1],[1.55,.3,.06]].map(([d,a,s])=>`<circle cx="${(x+r*d*Math.cos(rot+a)).toFixed(1)}" cy="${(y+r*d*Math.sin(rot+a)).toFixed(1)}" r="${(r*s).toFixed(1)}" fill="${col}"/>`).join('');
+  let s='';
+  // thân sóng bám mép (dài ~3m theo cạnh trên, ~4m theo cạnh bên), có đường nước trắng song song
+  s+=`<path d="M0 0 H${m*3.3} Q${m*2} ${m*.9} ${m*.9} ${m*1} Q${m*.8} ${m*2.6} ${m*.6} ${m*4.3} L0 ${m*4.5} Z" fill="${col}"/>`;
+  [.1,.2,.3].forEach(k=>s+=`<path d="M${m*k} ${m*4.2} Q${m*(k+.05)} ${m*1.4} ${m*(.3+k)} ${m*(.7+k)} Q${m*1.3} ${m*k} ${m*3.1} ${m*k}" fill="none" stroke="${foam}" stroke-width="${m*.035}" opacity=".85"/>`);
+  [[.46,.46,.48,.6],[.44,1.12,.46,-.2],[.42,1.76,.44,-.4],[.38,2.38,.4,-.55],[.32,2.96,.34,-.7],[.26,3.5,.27,-.8],[.19,3.98,.2,-.9],
+   [1.14,.44,.44,1.5],[1.8,.38,.38,1.7],[2.42,.3,.3,1.9],[2.96,.22,.22,2]]
+    .forEach(([x,y,r,a])=>s+=crest(m*x,m*y,m*r,a));
+  [[3.4,.55,.05],[3.6,.3,.04],[3.25,.7,.035],[.75,4.4,.045],[.5,4.65,.035],[3.8,.12,.03]].forEach(([x,y,r])=>s+=`<circle cx="${m*x}" cy="${m*y}" r="${m*r}" fill="${col}"/>`);
+  return s;
 }
-// mắt gỗ: các vòng elip lồng nhau, nhạt dần ra ngoài
-const knot=(x,y,rx,ry,col)=>Array.from({length:6},(_,k)=>`<ellipse cx="${x}" cy="${y}" rx="${rx*(1+k*.6)}" ry="${ry*(1+k*.4)}" fill="none" stroke="${col}" stroke-width="${Math.max(1,rx/9)}" opacity="${(.8-k*.1).toFixed(2)}"/>`).join('');
-// vân đá: lấy đường đồng mức mảnh của nhiễu (bảng alpha chỉ có một đỉnh nhọn)
-const vein=(id,freq,seed,color,peak,a=1)=>{const t=Array(120).fill(0),p=Math.round(peak/28*120);t[p]=a;t[p+1]=a*.5;return noise(id,freq,5,seed,color,1,0,t.join(' '))};
+// mắt gỗ: các vòng elip lồng nhau, rất nhạt
+const knot=(x,y,rx,ry,col)=>Array.from({length:7},(_,k)=>`<ellipse cx="${x}" cy="${y}" rx="${rx*(1+k*.5)}" ry="${ry*(1+k*.3)}" fill="none" stroke="${col}" stroke-width="1" opacity="${(.5-k*.06).toFixed(2)}"/>`).join('');
+// đường đồng mức mảnh của nhiễu: every>0 → nhiều đường song song (vân gỗ), every=0 → một đường (vân đá)
+const contour=(id,freq,oct,seed,color,a,every=0,at=.5)=>{const N=160,t=Array(N).fill(0);
+  if(every){for(let i=every;i<N;i+=every){t[i]=a;t[i+1]=a*.4}}else{const p=Math.round(at*N);t[p]=a;t[p+1]=a*.5}
+  return noise(id,freq,oct,seed,color,1,0,t.join(' '))};
 const BOARD_THEMES = {
   'Giấy kem':   {stars:false,bg:'var(--board-paper)',line:'var(--secondary)',frame:'var(--board-frame)'},
-  'Gỗ óc chó':  {round:true,bg:'#3F210C',line:'#C4A77F',frame:'#C4A77F',
-    tex:(c,W,H,X,Y,cell)=>{
-      let d=`<defs>${noise('gr-w'+c,'0.006 0.09',3,4,'#1E0F07',1.1,-.25)}
-        <pattern id="pq-a${c}" width="${cell/5}" height="${cell/5}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${cell/10}" height="${cell/5}" fill="#5A3418" opacity=".6"/></pattern>
-        <pattern id="pq-b${c}" width="${cell/5}" height="${cell/5}" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="${cell/10}" height="${cell/5}" fill="#5A3418" opacity=".6"/></pattern></defs>`;
+  'Gỗ óc chó':  {round:true,bg:'#2E170A',line:'#C4A77F',frame:'#C4A77F',
+    tex:(c,W,H,X,Y,cell)=>{const p=cell/7;
+      let d=`<defs>${contour('gl-w'+c,'0.004 0.07',3,4,'#140902',.55,5)}
+        <radialGradient id="vg-w${c}" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
+        ${['a','b'].map((k,n)=>`<pattern id="pq-${k}${c}" width="${p}" height="${p}" patternUnits="userSpaceOnUse" patternTransform="rotate(${n?-45:45})"><rect width="${p}" height="${p}" fill="#3A1D0C"/><rect width="${p*.45}" height="${p}" fill="#4A2713"/><rect x="${p*.45}" width="${p*.05}" height="${p}" fill="#5E3519" opacity=".5"/></pattern>`).join('')}</defs>`;
       for(let i=0;i<8;i++)for(let j=0;j<9;j++)if(j!==4)d+=`<rect x="${X(i)}" y="${Y(j)}" width="${cell}" height="${cell}" fill="url(#pq-${(i+j)%2?'a':'b'}${c})"/>`;
-      return d+`<rect width="${W}" height="${H}" rx="16" filter="url(#gr-w${c})"/>`;}},
-  'Giấy lục':   {round:true,lw:1.35,bg:'#647F5E',line:'#344A30',frame:'#344A30',
-    tex:(c,W,H,X,Y,cell)=>`<defs>${noise('gr-f'+c,'0.6',2,7,'#2F4A2C',.6,-.2)}${noise('gr-p'+c,'0.9',2,2,'#8C7A4E',.5,-.15)}</defs>
+      return d+`<rect width="${W}" height="${H}" rx="16" filter="url(#gl-w${c})"/><rect width="${W}" height="${H}" rx="16" fill="url(#vg-w${c})"/>`;}},
+  'Giấy lục':   {round:true,lw:1.5,bg:'#617D5C',line:'#22442A',frame:'#22442A',
+    tex:(c,W,H,X,Y,cell)=>`<defs>${noise('gr-f'+c,'0.7',2,7,'#2F4A2C',.7,-.2)}${noise('gr-p'+c,'1.1',2,2,'#8C7A4E',.55,-.15)}
+      <filter id="sh-p${c}" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="0" stdDeviation="${cell*.03}" flood-color="#1E3A20" flood-opacity=".8"/></filter></defs>
       <rect width="${W}" height="${H}" rx="16" filter="url(#gr-f${c})"/>
-      <rect x="${X(0)-cell*.06}" y="${Y(0)-cell*.06}" width="${cell*8.12}" height="${cell*9.12}" rx="${cell*.14}" fill="#E0D3B1"/>
+      <rect x="${X(0)-cell*.06}" y="${Y(0)-cell*.06}" width="${cell*8.12}" height="${cell*9.12}" rx="${cell*.14}" fill="#E0D3B1" filter="url(#sh-p${c})"/>
       <rect x="${X(0)-cell*.06}" y="${Y(0)-cell*.06}" width="${cell*8.12}" height="${cell*9.12}" rx="${cell*.14}" filter="url(#gr-p${c})"/>`},
-  'Cẩm thạch':  {round:true,bg:'#C4D4D8',line:'#5A6B78',frame:'#5A6B78',
-    tex:(c,W,H)=>`<defs>${noise('gr-m'+c,'0.012',4,11,'#9FB3BC',1,-.3)}${vein('vn-a'+c,'0.004 0.011',3,'#FFFFFF',13,.95)}${vein('vn-b'+c,'0.005 0.014',8,'#6E8A99',14,.7)}${vein('vn-c'+c,'0.004 0.01',21,'#D9B98A',12,.55)}
+  'Cẩm thạch':  {round:true,bg:'#C3D3D8',line:'#5A6B78',frame:'#5A6B78',
+    tex:(c,W,H)=>`<defs>${noise('gr-m'+c,'0.015',4,11,'#9FB3BC',1,-.35)}
+      ${contour('vn-a'+c,'0.006 0.022',4,3,'#647F93',.95,0,.5)}${contour('vn-b'+c,'0.012 0.028',5,8,'#F4F8F8',.75,0,.47)}${contour('vn-c'+c,'0.008 0.03',4,15,'#8AA2B0',.5,0,.53)}${contour('vn-e'+c,'0.007 0.026',4,30,'#6A8599',.7,0,.48)}${contour('vn-d'+c,'0.007 0.018',4,21,'#D9C29C',.3,0,.5)}
       <clipPath id="cp-m${c}"><rect width="${W}" height="${H}" rx="16"/></clipPath></defs>
-      <rect width="${W}" height="${H}" rx="16" filter="url(#gr-m${c})" opacity=".55"/>
-      <g clip-path="url(#cp-m${c})"><g transform="rotate(-32 ${W/2} ${H/2})">${['a','b','c'].map(k=>`<rect x="${-W*.4}" y="${-H*.2}" width="${W*1.8}" height="${H*1.4}" filter="url(#vn-${k}${c})"/>`).join('')}</g></g>`},
+      <rect width="${W}" height="${H}" rx="16" filter="url(#gr-m${c})" opacity=".75"/>
+      <g clip-path="url(#cp-m${c})"><g transform="rotate(-32 ${W/2} ${H/2})">${['a','c','e','b','d'].map(k=>`<rect x="${-W*.4}" y="${-H*.2}" width="${W*1.8}" height="${H*1.4}" filter="url(#vn-${k}${c})"/>`).join('')}</g></g>`},
   'Sóng xanh':  {round:true,bg:'#F1E8CE',line:'#1F3F66',frame:'#1F3F66',
-    tex:(c,W,H,X,Y,cell)=>{const sz=cell*3.4,w=waveCorner(sz,'#2E5482','#F1E8CE');
+    tex:(c,W,H,X,Y,cell)=>{const w=waveCorner(cell*.5,'#2E5482','#F1E8CE');
       const cloud=(x,y,s=1)=>`<path d="M${x} ${y} q${cell*.3*s} -${cell*.22*s} ${cell*.6*s} 0 q${cell*.25*s} -${cell*.14*s} ${cell*.5*s} ${cell*.05*s} q${cell*.2*s} ${cell*.02*s} ${cell*.2*s} ${cell*.08*s} h-${cell*1.3*s}z" fill="#9DB6CC" opacity=".6"/>`;
-      return `<defs>${noise('gr-s'+c,'0.8',2,5,'#B8A37A',.45,-.15)}</defs>`
+      return `<defs>${noise('gr-s'+c,'0.8',2,5,'#B8A37A',.45,-.15)}<clipPath id="cp-s${c}"><rect width="${W}" height="${H}" rx="16"/></clipPath></defs><g clip-path="url(#cp-s${c})">`
         +`<g>${w}</g><g transform="translate(${W},0) scale(-1,1)">${w}</g><g transform="translate(0,${H}) scale(1,-1)">${w}</g><g transform="translate(${W},${H}) scale(-1,-1)">${w}</g>`
         +cloud(W*.3,cell*.32)+cloud(W*.62,cell*.3,.8)+cloud(W*.28,H-cell*.12,.9)+cloud(W*.58,H-cell*.14)+cloud(-cell*.2,H*.34,.8)+cloud(-cell*.1,H*.62,.7)+cloud(W-cell*.9,H*.4,.8)+cloud(W-cell*.8,H*.62,.7)
         // khung giấy che sóng: sóng chỉ lộ ở lề ngoài như tranh khắc
-        +`<rect x="${X(0)}" y="${Y(0)}" width="${cell*8}" height="${cell*9}" rx="${cell*.12}" fill="#F1E8CE"/><rect width="${W}" height="${H}" rx="16" filter="url(#gr-s${c})"/>`;}},
-  'Gỗ sáng':    {round:true,bg:'#F0D3AC',line:'#C2A584',frame:'#C2A584',lw:1.15,
-    tex:(c,W,H,X,Y,cell)=>`<defs>${noise('gr-l'+c,'0.003 0.07',4,9,'#D6B28A',1.5,-.45)}</defs><rect width="${W}" height="${H}" rx="16" filter="url(#gr-l${c})"/>
-      ${knot(cell*.6,cell*2.2,cell*.22,cell*.08,'#CFAA80')}${knot(cell*5.6,cell*4.2,cell*.26,cell*.09,'#CFAA80')}${knot(cell*7.3,cell*8.6,cell*.3,cell*.1,'#CFAA80')}${knot(cell*2.6,cell*7.5,cell*.18,cell*.07,'#CFAA80')}${knot(cell*7.6,cell*.7,cell*.16,cell*.06,'#CFAA80')}`},
+        +`</g><rect x="${X(0)}" y="${Y(0)}" width="${cell*8}" height="${cell*9}" rx="${cell*.12}" fill="#F1E8CE"/><rect width="${W}" height="${H}" rx="16" filter="url(#gr-s${c})"/>`;}},
+  'Gỗ sáng':    {round:true,bg:'#F1D5AE',line:'#C2A584',frame:'#C2A584',lw:1.2,
+    tex:(c,W,H,X,Y,cell)=>`<defs>${contour('gl-l'+c,'0.0025 0.05',3,9,'#C9A27A',.6,5)}${noise('gr-l'+c,'0.002 0.03',2,3,'#E6C49A',1,-.45)}</defs>
+      <rect width="${W}" height="${H}" rx="16" filter="url(#gr-l${c})"/><rect width="${W}" height="${H}" rx="16" filter="url(#gl-l${c})"/>
+      ${[[.55,2.2,.2],[5.6,4.4,.24],[7.4,8.6,.28],[2.7,7.4,.16]].map(([x,y,r])=>knot(cell*x,cell*y,cell*r,cell*r*.36,'#CDA67C')).join('')}`},
 };
-// bộ quân
+// bộ quân: 6 bộ theo ảnh mẫu. Màu là token đề xuất (--pc-*), chưa có trong DESIGN.md
+// face: màu mặt quân; edge: màu cạnh dày (quân 3D), null = quân phẳng; ring: vòng trong; band: viền hoa văn chữ hồi
 const PIECE_SETS = {
-  // Bộ hình ảnh: hai bên cùng icon → phân biệt thêm bằng vòng trong (Đỏ liền, Đen đứt), không chỉ bằng màu
-  'Biểu tượng gỗ': (side)=>({rim:true,icon:true,face:`url(#face-${side})`,ink:'var(--piece-ink-light)'}),
-  'Biểu tượng':    (side)=>({icon:true,flat:true,face:side==='r'?'var(--board-frame)':'var(--secondary)',ink:'var(--piece-face)'}),
-  'Đỏ – Lục':     (side)=>({rim:true,face:`url(#face-${side})`,ink:'var(--piece-ink-light)'}),
-  'Truyền thống': (side)=>({face:'var(--piece-face)',ink:side==='r'?'var(--piece-red)':'var(--piece-black)',ring:side==='r'?'var(--piece-red)':'var(--piece-black)'}),
-  'Sơn mài':      (side)=>({face:side==='r'?'var(--piece-red)':'var(--piece-black)',ink:'var(--piece-face)',ring:'var(--piece-face)'}),
-  'Đồng vàng':    (side)=>({face:'var(--piece-face)',ink:side==='r'?'var(--piece-red)':'var(--piece-black)',ring:'var(--accent)'}),
+  'Đỏ – Lục':              (side)=>({wood:true,face:`url(#face-${side})`,ink:'var(--piece-ink-light)'}),
+  'Cổ điển':               (side)=>({face:`var(--pc-flat-${side})`,band:`var(--pc-band-${side})`,ink:'var(--pc-ink)'}),
+  'Cam cổ điển':           (side)=>({face:`var(--pc-orange-${side})`,edge:`var(--pc-orange-edge-${side})`,ring:'var(--pc-ink-white)',ringW:.05,ink:'var(--pc-ink-white)'}),
+  'Hổ phách':              (side)=>({face:`var(--pc-amber-${side})`,edge:`var(--pc-amber-edge-${side})`,ring:'var(--pc-ink)',ringW:.025,ink:'var(--pc-ink)'}),
+  'Hổ phách · biểu tượng': (side)=>({icon:true,face:`var(--pc-amber-${side})`,edge:`var(--pc-amber-edge-${side})`,ring:'var(--pc-ink)',ringW:.025,ink:'var(--pc-ink)'}),
+  'Hiện đại · biểu tượng': (side)=>({icon:true,outline:true,face:`var(--pc-flat-${side})`,ink:'var(--pc-ink-white)'}),
 };
+
+// viền hoa văn chữ hồi (回纹) chạy quanh quân, vẽ trong tọa độ cực
+function meander(cx,cy,r1,r2,n,col,w){
+  const pt=(a,r)=>`${(cx+r*Math.cos(a)).toFixed(2)},${(cy+r*Math.sin(a)).toFixed(2)}`,s=2*Math.PI/n,d=r2-r1;
+  let p='';
+  for(let k=0;k<n;k++){const a=k*s-Math.PI/2;
+    p+=`<polyline points="${[[0,0],[0,1],[.8,1],[.8,.3],[.35,.3],[.35,.65]].map(([u,v])=>pt(a+u*s,r1+v*d)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="miter"/>`;
+    p+=`<polyline points="${pt(a,r1)} ${pt(a+s,r1)}" fill="none" stroke="${col}" stroke-width="${w}"/>`;}
+  return p;
+}
 
 function pieceSVG(cx,cy,R,side,t,set,lift){
   const s=PIECE_SETS[set](side);
   const NAME={k:'Tướng',a:'Sĩ',b:'Tượng',n:'Mã',r:'Xe',c:'Pháo',p:'Tốt'}[t]+(side==='r'?' Đỏ':' Đen');
+  const up=lift?'transform="translate(0,-2)"':'';
+  let g=`<circle cx="${cx}" cy="${cy+R*(lift?.14:.09)}" r="${R}" fill="rgba(0,0,0,${lift?.32:.22})"/>`;
+  let fy=cy,fr=R,inner=R*.8;                       // tâm & bán kính mặt quân
+  if(s.wood){                                      // Đỏ – Lục: viền gỗ, mặt màu
+    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#rim)"/><circle cx="${cx}" cy="${cy}" r="${R*.84}" fill="${s.face}"/>
+      <circle cx="${cx}" cy="${cy}" r="${R*.74}" fill="none" stroke="var(--piece-ink-light)" stroke-opacity=".35" stroke-width="${R*.03}"/>`;
+    inner=R*.84;
+  }else if(s.edge){                                // quân dày: cạnh tối lộ ra phía dưới
+    fy=cy-R*.05;fr=R*.95;
+    g+=`<circle cx="${cx}" cy="${cy+R*.05}" r="${fr}" fill="${s.edge}"/><circle cx="${cx}" cy="${fy}" r="${fr}" fill="${s.face}"/>
+      <circle cx="${cx}" cy="${fy}" r="${fr}" fill="url(#gloss)"/>`;
+    g+=`<circle cx="${cx}" cy="${fy}" r="${fr*.8}" fill="none" stroke="${s.ring}" stroke-width="${R*s.ringW}" opacity=".9"/>`;
+    inner=fr*.8;
+  }else if(s.band){                                // Cổ điển: viền nhạt có hoa văn, mặt phẳng
+    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>${meander(cx,cy,R*.8,R*.95,16,s.face,R*.025)}
+      <circle cx="${cx}" cy="${cy}" r="${R*.985}" fill="none" stroke="${s.face}" stroke-width="${R*.03}"/><circle cx="${cx}" cy="${cy}" r="${R*.76}" fill="${s.face}"/>`;
+    inner=R*.76;
+  }else g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.face}"/>`;
   if(s.icon){
-    const ring=`<circle cx="${cx}" cy="${cy}" r="${R*(s.rim?.74:.8)}" fill="none" stroke="${s.ink}" stroke-opacity="${s.rim?.55:.8}" stroke-width="${R*.045}" ${side==='b'?`stroke-dasharray="${R*.12} ${R*.08}"`:''}/>`;
-    const sz=R*1.42;
-    return `<g ${lift?'transform="translate(0,-2)"':''}><title>${NAME}</title>
-    <circle cx="${cx}" cy="${cy+(lift?4:2)}" r="${R}" fill="rgba(0,0,0,${lift?.35:.25})"/>
-    ${s.rim?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#rim)"/><circle cx="${cx}" cy="${cy}" r="${R*.84}" fill="${s.face}"/>`:`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.face}"/>`}
-    ${ring}<use href="#ico-${t}" x="${cx-sz/2}" y="${cy-sz/2}" width="${sz}" height="${sz}" fill="${s.ink}" color="${s.ink}" style="--hole:${s.face.startsWith('url')?(side==='r'?'var(--piece-red-fill)':'var(--piece-green-fill)'):s.face}"/></g>`;
-  }
-  if(s.rim)return `<g ${lift?'transform="translate(0,-2)"':''}>
-    <circle cx="${cx}" cy="${cy+(lift?4:2)}" r="${R}" fill="rgba(0,0,0,${lift?.35:.25})"/>
-    <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#rim)"/>
-    <circle cx="${cx}" cy="${cy}" r="${R*.84}" fill="${s.face}"/>
-    <circle cx="${cx}" cy="${cy}" r="${R*.74}" fill="none" stroke="var(--piece-ink-light)" stroke-opacity=".35" stroke-width="${R*.03}"/>
-    <text x="${cx}" y="${cy}" dy="0.35em" text-anchor="middle" font-family="Noto Serif SC" font-weight="900" font-size="${R*1.05}" fill="${s.ink}">${CH[side][t]}</text></g>`;
-  return `<g ${lift?'transform="translate(0,-2)"':''}>
-    <circle cx="${cx}" cy="${cy+ (lift?4:2)}" r="${R}" fill="rgba(0,0,0,${lift?.3:.2})"/>
-    <circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.face}" stroke="${s.ring}" stroke-width="${R*.07}"/>
-    <circle cx="${cx}" cy="${cy}" r="${R*.8}" fill="none" stroke="${s.ring}" stroke-width="${R*.035}"/>
-    <text x="${cx}" y="${cy}" dy="0.35em" text-anchor="middle" font-family="Noto Serif SC" font-weight="900" font-size="${R*1.1}" fill="${s.ink}">${CH[side][t]}</text></g>`;
+    const sz=inner*(s.outline?1.6:1.55);
+    g+=`<use href="#ico-${t}" x="${cx-sz/2}" y="${fy-sz/2}" width="${sz}" height="${sz}" fill="${s.ink}" color="${s.ink}" style="--hole:${s.face}" ${s.outline?`stroke="var(--pc-flat-b)" stroke-width="5" paint-order="stroke" stroke-linejoin="round"`:''}/>`;
+  }else g+=`<text x="${cx}" y="${fy}" dy="0.36em" text-anchor="middle" font-family="LXGW WenKai TC" font-weight="700" font-size="${inner*(s.wood?1.45:1.32)}" fill="${s.ink}">${CH[side][t]}</text>`;
+  return `<g ${up}><title>${NAME}</title>${g}</g>`;
 }
 
 // Bố cục theo ảnh mẫu: lề trong = 0,5 ô (quân ở mép chạm sát cạnh bàn), tọa độ nằm ngoài bàn
 function boardSVG({cell=56,theme='Giấy kem',set='Đỏ – Lục',pieces=true,marks=true,coords=true,river=true,state=q.get('state')||'last'}={}){
   const th=BOARD_THEMES[theme],pad=cell*.5,cm=coords?cell*.42:0,BW=cell*8+pad*2,BH=cell*9+pad*2,W=BW,H=BH+cm*2;
-  const X=i=>pad+i*cell,Y=j=>pad+j*cell,lw=Math.max(1.2,th.round?cell/30:cell/40)*(th.lw||1),rx=th.round?16:0;
+  const X=i=>pad+i*cell,Y=j=>pad+j*cell,lw=Math.max(1.2,th.round?cell/40:cell/40)*(th.lw||1),rx=th.round?16:0;
   let g=`<rect x="0" y="0" width="${BW}" height="${BH}" rx="${rx}" fill="${th.bg}"/>`;
   if(th.tex)g+=th.tex(cell,BW,BH,X,Y,cell);
   if(th.round)g+=`<rect x="${X(0)}" y="${Y(0)}" width="${cell*8}" height="${cell*9}" rx="${cell*.12}" fill="none" stroke="${th.frame}" stroke-width="${lw*1.7}"/>`;
@@ -269,7 +301,7 @@ function boardSVG({cell=56,theme='Giấy kem',set='Đỏ – Lục',pieces=true,
   // cung tướng
   [[0,2],[7,9]].forEach(([a,b])=>{g+=`<line x1="${X(3)}" y1="${Y(a)}" x2="${X(5)}" y2="${Y(b)}" stroke="${th.line}" stroke-width="${lw}"/><line x1="${X(5)}" y1="${Y(a)}" x2="${X(3)}" y2="${Y(b)}" stroke="${th.line}" stroke-width="${lw}"/>`});
   // hoa thị
-  const star=(i,j)=>{const d=cell*.1,L=cell*.18;let s='';[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{if((i===0&&sx<0)||(i===8&&sx>0))return;const x=X(i)+sx*d,y=Y(j)+sy*d;s+=`<polyline points="${x+sx*L},${y} ${x},${y} ${x},${y+sy*L}" fill="none" stroke="${th.line}" stroke-width="${lw}"/>`});return s};
+  const star=(i,j)=>{const d=cell*.07,L=cell*.13;let s='';[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{if((i===0&&sx<0)||(i===8&&sx>0))return;const x=X(i)+sx*d,y=Y(j)+sy*d;s+=`<polyline points="${x+sx*L},${y} ${x},${y} ${x},${y+sy*L}" fill="none" stroke="${th.line}" stroke-width="${lw}"/>`});return s};
   if(th.stars!==false){[[1,2],[7,2],[1,7],[7,7]].forEach(p=>g+=star(...p));[0,2,4,6,8].forEach(i=>{g+=star(i,3);g+=star(i,6)});}
   // sông: chữ mờ như hình chìm, không lấn át quân
   if(river)['楚河','漢界'].forEach((s,k)=>g+=`<text x="${X(k?6:2)}" y="${(Y(4)+Y(5))/2}" dy="0.35em" text-anchor="middle" font-family="Noto Serif SC" font-weight="700" font-size="${cell*.46}" fill="${th.line}" opacity=".22" letter-spacing="${cell*.25}">${s}</text>`);
@@ -297,16 +329,16 @@ function arrow(x1,y1,x2,y2,cell){
     <rect x="0" y="${-w/2}" width="${L-hl+1}" height="${w}" rx="${w/2}"/><path d="M${L} 0 L${L-hl} ${-hw} L${L-hl} ${hw} Z"/></g>`;
 }
 
-// mẫu 2 hàng x 4 quân trên nền giấy kem cho gallery bộ quân
+// mẫu 3 x 2 quân trên nền giấy kem, có góc cung chéo như ảnh mẫu
 function pieceSample(set){
-  const c=72,step=c*1.1,cols=4,pad=c*.5,W=pad*2+c+step*(cols-1),H=pad*2+c+step;
-  const items=[['r','b'],['b','r'],['r','c'],['b','a'],['b','n'],['r','k'],['b','p'],['r','a']];
-  const P=i=>pad+c*.5+i*step;
-  let g=`<rect width="${W}" height="${H}" rx="16" fill="var(--board-paper)"/>`;
-  for(let j=0;j<2;j++)g+=`<line x1="0" y1="${P(j)}" x2="${W}" y2="${P(j)}" stroke="var(--secondary)" stroke-width="1.5"/>`;
-  for(let i=0;i<cols;i++)g+=`<line x1="${P(i)}" y1="0" x2="${P(i)}" y2="${H}" stroke="var(--secondary)" stroke-width="1.5"/>`;
-  items.forEach(([s,t],k)=>{g+=pieceSVG(P(k%cols),P(Math.floor(k/cols)),c*.46,s,t,set)});
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
+  const c=120,cols=3,rows=2,W=c*cols,H=c*rows,P=i=>c*.5+i*c,l='var(--secondary)';
+  const items=[['r','b'],['b','r'],['r','c'],['b','n'],['r','k'],['b','p']];
+  let g=`<rect width="${W}" height="${H}" rx="14" fill="var(--board-paper)"/>`;
+  for(let j=0;j<rows;j++)g+=`<line x1="0" y1="${P(j)}" x2="${W}" y2="${P(j)}" stroke="${l}" stroke-width="3"/>`;
+  for(let i=0;i<cols;i++)g+=`<line x1="${P(i)}" y1="0" x2="${P(i)}" y2="${H}" stroke="${l}" stroke-width="3"/>`;
+  g+=`<line x1="${P(0)-c}" y1="${P(0)}" x2="${P(1)}" y2="${P(2)}" stroke="${l}" stroke-width="3"/><line x1="${P(0)-c}" y1="${P(2)}" x2="${P(1)}" y2="${P(0)}" stroke="${l}" stroke-width="3"/>`;
+  items.forEach(([s,t],k)=>{g+=pieceSVG(P(k%cols),P(Math.floor(k/cols)),c*.45,s,t,set)});
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img"><clipPath id="cl-${set.length}${set.charCodeAt(0)}"><rect width="${W}" height="${H}" rx="14"/></clipPath><g clip-path="url(#cl-${set.length}${set.charCodeAt(0)})">${g}</g></svg>`;
 }
 
 const q=new URLSearchParams(location.search),view=q.get('view')||'play';
