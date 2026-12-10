@@ -33,7 +33,7 @@ Nguồn: `team-v1.html` (mở qua server tĩnh, đổi `?view=play|boards|pieces
 | `play-vs-bot-desktop-dark.png` | Như trên, chế độ tối |
 | `play-vs-bot-desktop-icons.png` | Như trên, dùng bộ quân hình ảnh "Biểu tượng gỗ" |
 | `play-vs-bot-mobile-light.png` | Bản 375px, chat là nút nổi góc dưới phải |
-| `theme-boards.png` | 6 theme bàn theo kiểu ảnh mẫu: **Giấy kem (mặc định)**, Gỗ óc chó (lát chéo), Giấy lục, Cẩm thạch, Sóng xanh, Gỗ sáng. Texture tự dựng bằng SVG |
+| `theme-boards.png` | 6 theme bàn theo kiểu ảnh mẫu: **Giấy kem (mặc định)**, Gỗ óc chó (lát chéo), Giấy lục (viền nỉ), Cẩm thạch (vân đá mảnh), Sóng xanh (sóng khắc chỉ ở lề ngoài khung), Gỗ sáng (vân + mắt gỗ). Sông để trống như mẫu. Texture tự dựng bằng SVG |
 | `theme-pieces.png` | 6 bộ quân: 2 bộ **hình ảnh** (Biểu tượng gỗ, Biểu tượng) và 4 bộ chữ (**Đỏ – Lục, mặc định**, Truyền thống, Sơn mài, Đồng vàng) |
 
 Bộ quân mặc định **Đỏ – Lục**: quân Đỏ nền đỏ nâu, quân Đen nền xanh lục, chữ kem, viền gỗ. Bộ này dùng **token đề xuất** chưa có trong `DESIGN.md`: `piece-red-fill` #9C3A1E, `piece-red-fill-hi` #BC552D, `piece-green-fill` #22463A, `piece-green-fill-hi` #35614F, `piece-rim` #E2B57A, `piece-rim-dark` #A06A34, `piece-ink-light` #F6EAC9.
@@ -44,4 +44,6 @@ Bộ quân hình ảnh dùng 7 icon do nhóm tự vẽ (SVG `<symbol id="ico-*">
 
 Màu của 5 theme bàn mới (ngoài Giấy kem) cũng là đề xuất, nằm trong `BOARD_THEMES` của `team-v1.html`.
 
-Ký hiệu trên bàn: vòng đứt vàng đồng = ô vừa rời đi, quầng vàng đồng = quân vừa đi, viền vàng = quân đang chọn, chấm xanh = nước đi hợp lệ, vòng xanh = quân ăn được.
+Bố cục bàn chơi theo `ref-play-board-*`: lề trong 0,5 ô (quân ở mép chạm cạnh bàn), góc vuông, khung đỏ cam cách lưới 0,12 ô, tọa độ nằm ngoài bàn, không vẽ hoa thị, chữ 楚河 漢界 mờ như hình chìm.
+
+Ký hiệu trên bàn: đĩa be (vàng đồng 24%) = ô vừa rời đi, quầng be quanh viền = quân vừa đi, mũi tên đỏ cam = gợi ý nước đi. Trạng thái chọn quân xem bằng `?state=select`: viền vàng = quân đang chọn, chấm xanh = nước đi hợp lệ, vòng xanh = quân ăn được.
