@@ -291,19 +291,20 @@ const PIECE_SETS = {
   'Hiện đại · biểu tượng': (side)=>({icon:true,outline:true,face:`var(--pc-flat-${side})`,ink:'var(--pc-ink-white)'}),
 };
 
-// viền hoa văn chữ hồi theo ảnh mẫu ref-pieces-chinese-classic: mỗi ô là một dải kem hình chữ S có viền nét đậm
-// hai bên (như chữ rỗng); ô kế tiếp lật đối xứng qua vạch ngăn → cả vòng liền mạch.
-// Tọa độ cực: u dọc vòng (0..1 mỗi ô), v: mép trong 0 → mép ngoài 1. bg = màu dải, col = màu nét.
+// viền hoa văn chữ hồi theo ảnh mẫu ref-pieces-chinese-classic: MỘT dải kem duy nhất uốn khúc liên tục quanh vòng
+// (chữ S nối chữ S), có nét viền mảnh hai bên. Ô chẵn đi từ trên xuống, ô lẻ đi từ dưới lên, nối thẳng sang ô kế
+// → không có vạch ngăn, cả vòng liền một nét. Tọa độ cực: u dọc vòng, v: mép trong 0 → mép ngoài 1. n phải chẵn.
 function meander(cx,cy,r1,r2,n,col,w,bg){
-  const pt=(a,r)=>`${(cx+r*Math.cos(a)).toFixed(2)},${(cy+r*Math.sin(a)).toFixed(2)}`,s=2*Math.PI/n,d=r2-r1;
-  const S=[[.1,.835],[.9,.835],[.9,.5],[.1,.5],[.1,.165],[.9,.165]];
-  const P=(L,a0,c,sw)=>`<polyline points="${L.map(([u,v])=>pt(a0+u*s,r1+v*d)).join(' ')}" fill="none" stroke="${c}" stroke-width="${sw.toFixed(2)}" stroke-linejoin="miter" stroke-linecap="butt"/>`;
-  let p=`<circle cx="${cx}" cy="${cy}" r="${r1}" fill="none" stroke="${col}" stroke-width="${w}"/><circle cx="${cx}" cy="${cy}" r="${r2}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
-  // dải chữ S rộng = khoảng cách giữa các thanh → viền hai dải kề nhau chạm thành một nét mảnh
+  const s=2*Math.PI/n,d=r2-r1,pt=(u,v)=>{const a=u*s-Math.PI/2,r=r1+v*d;return `${(cx+r*Math.cos(a)).toFixed(2)},${(cy+r*Math.sin(a)).toFixed(2)}`};
+  const T=.835,M=.5,B=.165,pts=[];
+  for(let k=0;k<n;k++){
+    const rows=k%2?[B,M,T]:[T,M,B];
+    pts.push([k+.1,rows[0]],[k+.9,rows[0]],[k+.9,rows[1]],[k+.1,rows[1]],[k+.1,rows[2]],[k+.9,rows[2]]);
+  }
+  const d0=`M${pts.map(([u,v])=>pt(u,v)).join(' L')} Z`;
   const rib=d*.33,lw=Math.max(.6,d*.075);
-  for(let k=0;k<n;k++){const a0=k*s-Math.PI/2,L=k%2?S.map(([u,v])=>[1-u,v]):S;
-    p+=P(L,a0,col,rib+lw)+P(L,a0,bg,rib-lw)+P([[0,0],[0,1]],a0,col,lw);}
-  return p;
+  return `<circle cx="${cx}" cy="${cy}" r="${r1}" fill="none" stroke="${col}" stroke-width="${w}"/><circle cx="${cx}" cy="${cy}" r="${r2}" fill="none" stroke="${col}" stroke-width="${w}"/>
+    <path d="${d0}" fill="none" stroke="${col}" stroke-width="${(rib+lw).toFixed(2)}" stroke-linejoin="miter"/><path d="${d0}" fill="none" stroke="${bg}" stroke-width="${(rib-lw).toFixed(2)}" stroke-linejoin="miter"/>`;
 }
 
 function pieceSVG(cx,cy,R,side,t,set,lift){
