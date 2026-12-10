@@ -18,7 +18,7 @@
   --piece-rim:#E2B57A;--piece-rim-dark:#A06A34;--piece-ink-light:#F6EAC9;
   --board-paper:#F4F5EF;--board-frame:#D9774F;
   /* TOKEN ĐỀ XUẤT bộ quân theo ảnh mẫu (r = Đỏ, b = Đen) */
-  --pc-flat-r:#DA7757;--pc-flat-b:#383530;--pc-band-r:#E39A7E;--pc-band-b:#6E6960;--pc-band-ink-r:#FAEDDC;--pc-band-ink-b:#F1EDE2;--pc-ink:#FFF3E3;--pc-ink-white:#FEFEF4;
+  --pc-flat-r:#DA7757;--pc-flat-b:#383530;--pc-band-r:#FAEDDC;--pc-band-b:#F1EDE2;--pc-band-ink-r:#E0957A;--pc-band-ink-b:#7E786E;--pc-ink:#FFF3E3;--pc-ink-white:#FEFEF4;
   --pc-orange-r:#E58761;--pc-orange-b:#2B2B2B;
   --pc-amber-r:#C7694F;--pc-amber-edge-r:#713928;--pc-amber-b:#4D4A45;--pc-amber-edge-b:#1F201B;
   --r-sm:6px;--r-md:10px;--r-lg:16px;--r-full:9999px;
@@ -291,16 +291,15 @@ const PIECE_SETS = {
   'Hiện đại · biểu tượng': (side)=>({icon:true,outline:true,face:`var(--pc-flat-${side})`,ink:'var(--pc-ink-white)'}),
 };
 
-// viền hoa văn chữ hồi (回纹) kiểu khắc trên quân gỗ: dải hẹp, móc nhỏ nối liền thành một đường chạy vòng,
-// nét mảnh, khoảng hở ≈ bề rộng nét; 2 đường chỉ bao dải. Vẽ trong tọa độ cực (u dọc vòng, v: mép trong 0 → mép ngoài 1).
+// viền hoa văn chữ hồi theo ảnh mẫu ref-pieces-chinese-classic: dải kem, các nét là khe mảnh màu cam/xám cắt vào dải.
+// Mỗi ô: vạch dọc ngăn ô; khe từ trái vào ở nửa trên (gập xuống); khe từ phải vào ở nửa dưới (gập lên)
+// → phần kem còn lại thành chữ S vuông nối liền. Tọa độ cực: u dọc vòng (0..1 mỗi ô), v: mép trong 0 → mép ngoài 1.
 function meander(cx,cy,r1,r2,n,col,w){
   const pt=(a,r)=>`${(cx+r*Math.cos(a)).toFixed(2)},${(cy+r*Math.sin(a)).toFixed(2)}`,s=2*Math.PI/n,d=r2-r1;
-  // một ô: từ chân đi lên, sang phải, xuống, sang trái, lên (xoắn vuông), rồi nối chân sang ô kế
-  const K=[[0,0],[0,1],[.8,1],[.8,.25],[.4,.25],[.4,.62],[.58,.62]];
-  let p='';
-  for(let k=0;k<n;k++){const a0=k*s-Math.PI/2;
-    p+=`<polyline points="${K.map(([u,v])=>pt(a0+u*s,r1+v*d)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="miter"/>`;
-    p+=`<path d="M${pt(a0,r1)} L${pt(a0+s,r1)}" stroke="${col}" stroke-width="${w}"/>`;}
+  const P=(L,a0)=>`<polyline points="${L.map(([u,v])=>pt(a0+u*s,r1+v*d)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="miter"/>`;
+  const sep=[[0,0],[0,1]],top=[[0,.68],[.76,.68],[.76,.45]],bot=[[1,.32],[.24,.32],[.24,.55]];
+  let p=`<circle cx="${cx}" cy="${cy}" r="${r1}" fill="none" stroke="${col}" stroke-width="${w}"/><circle cx="${cx}" cy="${cy}" r="${r2}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+  for(let k=0;k<n;k++){const a0=k*s-Math.PI/2;p+=P(sep,a0)+P(top,a0)+P(bot,a0);}
   return p;
 }
 
@@ -308,12 +307,23 @@ function pieceSVG(cx,cy,R,side,t,set,lift){
   const s=PIECE_SETS[set](side);
   const NAME={k:'Tướng',a:'Sĩ',b:'Tượng',n:'Mã',r:'Xe',c:'Pháo',p:'Tốt'}[t]+(side==='r'?' Đỏ':' Đen');
   const up=lift?'transform="translate(0,-2)"':'';
-  let g=`<circle cx="${cx}" cy="${cy+R*(lift?.14:.09)}" r="${R}" fill="rgba(0,0,0,${lift?.32:.22})"/>`;
+  // bóng đổ (bộ Cổ điển phẳng như mẫu thì không có bóng, trừ khi đang nhấc quân)
+  let g=s.band&&!lift?'':`<circle cx="${cx}" cy="${cy+R*(lift?.14:.09)}" r="${R}" fill="rgba(0,0,0,${lift?.32:.22})"/>`;
   let fy=cy,fr=R,inner=R*.8;                       // tâm & bán kính mặt quân
   if(s.wood){                                      // Đỏ – Lục: viền gỗ, mặt màu
     g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#rim)"/><circle cx="${cx}" cy="${cy}" r="${R*.84}" fill="${s.face}"/>
       <circle cx="${cx}" cy="${cy}" r="${R*.74}" fill="none" stroke="var(--piece-ink-light)" stroke-opacity=".35" stroke-width="${R*.03}"/>`;
     inner=R*.84;
+  }else if(s.edge){                                // quân dày: cạnh tối lộ ra phía dưới
+    fy=cy-R*.05;fr=R*.95;
+    g+=`<circle cx="${cx}" cy="${cy+R*.05}" r="${fr}" fill="${s.edge}"/><circle cx="${cx}" cy="${fy}" r="${fr}" fill="${s.face}"/>
+      <circle cx="${cx}" cy="${fy}" r="${fr}" fill="url(#gloss)"/>`;
+    g+=`<circle cx="${cx}" cy="${fy}" r="${fr*.8}" fill="none" stroke="${s.ring}" stroke-width="${R*s.ringW}" opacity=".9"/>`;
+    inner=fr*.8;
+  }else if(s.band){                                // Cổ điển: dải kem có khe hoa văn chữ hồi (theo ảnh mẫu)
+    const k=s.bandInk,w=Math.max(.7,R*.022);
+    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>${meander(cx,cy,R*.8,R*.965,18,k,w)}<circle cx="${cx}" cy="${cy}" r="${R*.79}" fill="${s.face}"/>`;
+    inner=R*.79;
   }else if(s.edge){                                // quân dày: cạnh tối lộ ra phía dưới
     fy=cy-R*.05;fr=R*.95;
     g+=`<circle cx="${cx}" cy="${cy+R*.05}" r="${fr}" fill="${s.edge}"/><circle cx="${cx}" cy="${fy}" r="${fr}" fill="${s.face}"/>
