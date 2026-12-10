@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+playwright-report/
+test-results/
+.env
+.env*.local
+# Cấu hình AI cá nhân (skills, MCP, settings) — mỗi người tự quản lý
+.claude/
+.mcp.json
+CLAUDE.local.md
+*.log
+.DS_Store
+Thumbs.db
