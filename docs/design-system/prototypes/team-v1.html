@@ -313,9 +313,8 @@ function boardSVG({cell=56,theme='Giấy kem',set='Đỏ – Lục',pieces=true,
   const star=(i,j)=>{const d=cell*.07,L=cell*.13;let s='';[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{if((i===0&&sx<0)||(i===8&&sx>0))return;const x=X(i)+sx*d,y=Y(j)+sy*d;s+=`<polyline points="${x+sx*L},${y} ${x},${y} ${x},${y+sy*L}" fill="none" stroke="${th.line}" stroke-width="${lw}"/>`});return s};
   if(th.stars!==false){[[1,2],[7,2],[1,7],[7,7]].forEach(p=>g+=star(...p));[0,2,4,6,8].forEach(i=>{g+=star(i,3);g+=star(i,6)});}
   // sông: chữ mờ như hình chìm, không lấn át quân
-  // chữ sông: mặc định Noto Serif SC; biến thể ?river=kai dùng font Khải giống chữ quân (chờ nhóm duyệt)
-  const kai=q.get('river')==='kai';
-  if(river)['楚河','漢界'].forEach((s,k)=>g+=`<text x="${X(k?6:2)}" y="${(Y(4)+Y(5))/2}" dy="0.35em" text-anchor="middle" font-family="${kai?'LXGW WenKai TC':'Noto Serif SC'}" font-weight="700" font-size="${cell*(kai?.52:.46)}" fill="${th.line}" opacity=".22" letter-spacing="${cell*.25}">${s}</text>`);
+  // chữ sông: cùng font Khải với chữ quân (nhóm đã chốt)
+  if(river)['楚河','漢界'].forEach((s,k)=>g+=`<text x="${X(k?6:2)}" y="${(Y(4)+Y(5))/2}" dy="0.35em" text-anchor="middle" font-family="LXGW WenKai TC" font-weight="700" font-size="${cell*.52}" fill="${th.line}" opacity=".22" letter-spacing="${cell*.25}">${s}</text>`);
   if(pieces){
     const sel=state==='select';
     if(marks){

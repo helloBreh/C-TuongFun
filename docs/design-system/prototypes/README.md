@@ -32,8 +32,6 @@ Nguồn: `team-v1.html` (mở qua server tĩnh, đổi `?view=play|boards|pieces
 | `play-vs-bot-desktop-light.png` | Màn hình chơi với máy 1280px: bàn cờ, đồng hồ, lịch sử nước đi, trợ lý AI |
 | `play-vs-bot-desktop-dark.png` | Như trên, chế độ tối |
 | `play-vs-bot-desktop-icons.png` | Như trên, dùng bộ quân "Hổ phách · biểu tượng" |
-| `play-vs-bot-desktop-river-kai.png` | **Biến thể chờ duyệt:** chữ 楚河 漢界 dùng cùng font Khải với quân (`?river=kai`) |
-| `river-font-compare.png` | So sánh chữ sông: A = Noto Serif SC (mặc định hiện tại), B = LXGW WenKai TC giống chữ quân |
 | `play-vs-bot-mobile-light.png` | Bản 375px, chat là nút nổi góc dưới phải |
 | `theme-boards.png` | 6 theme bàn theo kiểu ảnh mẫu: **Giấy kem (mặc định)**, Gỗ óc chó (lát chéo), Giấy lục (viền nỉ), Cẩm thạch (vân đá mảnh), Sóng xanh (sóng khắc chỉ ở lề ngoài khung), Gỗ sáng (vân + mắt gỗ). Sông để trống như mẫu. Texture tự dựng bằng SVG |
 | `theme-pieces.png` | 6 bộ quân theo ảnh mẫu `ref-pieces-*`: **Đỏ – Lục (mặc định)**, Cổ điển (viền hoa văn chữ hồi), Cam cổ điển (quân dày, vòng trắng), Hổ phách, Hổ phách · biểu tượng, Hiện đại · biểu tượng. Chữ quân dùng font Khải `LXGW WenKai TC` |
@@ -48,6 +46,6 @@ Màu các bộ quân mới là token đề xuất `--pc-*` trong `:root` của `
 
 Màu của 5 theme bàn mới (ngoài Giấy kem) cũng là đề xuất, nằm trong `BOARD_THEMES` của `team-v1.html`.
 
-Bố cục bàn chơi theo `ref-play-board-*`: lề trong 0,5 ô (quân ở mép chạm cạnh bàn), góc vuông, khung đỏ cam cách lưới 0,12 ô, tọa độ nằm ngoài bàn, không vẽ hoa thị, chữ 楚河 漢界 mờ như hình chìm.
+Bố cục bàn chơi theo `ref-play-board-*`: lề trong 0,5 ô (quân ở mép chạm cạnh bàn), góc vuông, khung đỏ cam cách lưới 0,12 ô, tọa độ nằm ngoài bàn, không vẽ hoa thị, chữ 楚河 漢界 mờ như hình chìm, cùng font Khải `LXGW WenKai TC` với chữ quân.
 
 Ký hiệu trên bàn: đĩa be (vàng đồng 24%) = ô vừa rời đi, quầng be quanh viền = quân vừa đi, mũi tên đỏ cam = gợi ý nước đi. Trạng thái chọn quân xem bằng `?state=select`: viền vàng = quân đang chọn, chấm xanh = nước đi hợp lệ, vòng xanh = quân ăn được.
