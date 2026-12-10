@@ -18,7 +18,7 @@
   --piece-rim:#E2B57A;--piece-rim-dark:#A06A34;--piece-ink-light:#F6EAC9;
   --board-paper:#F4F5EF;--board-frame:#D9774F;
   /* TOKEN ĐỀ XUẤT bộ quân theo ảnh mẫu (r = Đỏ, b = Đen) */
-  --pc-flat-r:#DA7757;--pc-flat-b:#383530;--pc-band-r:#F6E0D2;--pc-band-b:#E6E0D2;--pc-band-ink-r:#B9573A;--pc-band-ink-b:#383530;--pc-ink:#FFF3E3;--pc-ink-white:#FEFEF4;
+  --pc-flat-r:#DA7757;--pc-flat-b:#383530;--pc-band-r:#E39A7E;--pc-band-b:#6E6960;--pc-band-ink-r:#FAEDDC;--pc-band-ink-b:#F1EDE2;--pc-ink:#FFF3E3;--pc-ink-white:#FEFEF4;
   --pc-orange-r:#E58761;--pc-orange-edge-r:#B9573A;--pc-orange-b:#2B2B2B;--pc-orange-edge-b:#141410;
   --pc-amber-r:#C7694F;--pc-amber-edge-r:#713928;--pc-amber-b:#4D4A45;--pc-amber-edge-b:#1F201B;
   --r-sm:6px;--r-md:10px;--r-lg:16px;--r-full:9999px;
@@ -291,13 +291,16 @@ const PIECE_SETS = {
   'Hiện đại · biểu tượng': (side)=>({icon:true,outline:true,face:`var(--pc-flat-${side})`,ink:'var(--pc-ink-white)'}),
 };
 
-// viền hoa văn chữ hồi (回纹) chạy quanh quân, vẽ trong tọa độ cực
+// viền hoa văn chữ hồi (回纹) chạy quanh quân, vẽ trong tọa độ cực (u dọc vòng, v từ mép trong 0 → mép ngoài 1).
+// Mỗi ô có 2 móc vuông lồng nhau: móc A mọc từ mép trong, móc B = A xoay 180° mọc từ mép ngoài
+// → hoa văn đối xứng, nhìn từ mép trong hay mép ngoài đều giống nhau (như mẫu).
 function meander(cx,cy,r1,r2,n,col,w){
   const pt=(a,r)=>`${(cx+r*Math.cos(a)).toFixed(2)},${(cy+r*Math.sin(a)).toFixed(2)}`,s=2*Math.PI/n,d=r2-r1;
-  let p='';
-  for(let k=0;k<n;k++){const a=k*s-Math.PI/2;
-    p+=`<polyline points="${[[0,0],[0,1],[.8,1],[.8,.3],[.35,.3],[.35,.65]].map(([u,v])=>pt(a+u*s,r1+v*d)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="miter"/>`;
-    p+=`<polyline points="${pt(a,r1)} ${pt(a+s,r1)}" fill="none" stroke="${col}" stroke-width="${w}"/>`;}
+  const A=[[0,0],[0,.74],[.5,.74],[.5,.36],[.26,.36]];
+  const B=A.map(([u,v])=>[1-u,1-v]);
+  const line=(P,a0)=>`<polyline points="${P.map(([u,v])=>pt(a0+u*s,r1+v*d)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="miter" stroke-linecap="square"/>`;
+  let p=`<circle cx="${cx}" cy="${cy}" r="${r1}" fill="none" stroke="${col}" stroke-width="${w}"/><circle cx="${cx}" cy="${cy}" r="${r2}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+  for(let k=0;k<n;k++){const a0=k*s-Math.PI/2;p+=line(A,a0)+line(B,a0);}
   return p;
 }
 
@@ -317,12 +320,10 @@ function pieceSVG(cx,cy,R,side,t,set,lift){
       <circle cx="${cx}" cy="${fy}" r="${fr}" fill="url(#gloss)"/>`;
     g+=`<circle cx="${cx}" cy="${fy}" r="${fr*.8}" fill="none" stroke="${s.ring}" stroke-width="${R*s.ringW}" opacity=".9"/>`;
     inner=fr*.8;
-  }else if(s.band){                                // Cổ điển: viền chữ hồi giống hệt nhau ở hai bên, chỉ khác màu
-    const k=s.bandInk,w=R*.022;
-    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>
-      <circle cx="${cx}" cy="${cy}" r="${R*.975}" fill="none" stroke="${k}" stroke-width="${w}"/><circle cx="${cx}" cy="${cy}" r="${R*.795}" fill="none" stroke="${k}" stroke-width="${w}"/>
-      ${meander(cx,cy,R*.83,R*.94,22,k,w)}<circle cx="${cx}" cy="${cy}" r="${R*.77}" fill="${s.face}"/>`;
-    inner=R*.77;
+  }else if(s.band){                                // Cổ điển: nền viền đậm, hoa văn chữ hồi nét kem, giống nhau ở hai bên
+    const k=s.bandInk,w=R*.028;
+    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>${meander(cx,cy,R*.8,R*.955,16,k,w)}<circle cx="${cx}" cy="${cy}" r="${R*.785}" fill="${s.face}"/>`;
+    inner=R*.785;
   }else g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.face}"/>`;
   if(s.icon){
     const sz=s.outline?R*1.55:inner*1.65;
