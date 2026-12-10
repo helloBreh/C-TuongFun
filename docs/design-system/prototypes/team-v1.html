@@ -285,7 +285,7 @@ const BOARD_THEMES = {
 const PIECE_SETS = {
   'Đỏ – Lục':              (side)=>({wood:true,face:`url(#face-${side})`,ink:'var(--piece-ink-light)'}),
   'Cổ điển':               (side)=>({icon:true,face:`var(--pc-flat-${side})`,band:`var(--pc-band-${side})`,bandInk:`var(--pc-band-ink-${side})`,ink:'var(--pc-ink)'}),
-  'Cam cổ điển':           (side)=>({icon:true,face:`var(--pc-orange-${side})`,band:`var(--pc-band-${side})`,bandInk:`var(--pc-band-ink-${side})`,ring:'var(--pc-ink-white)',ringW:.04,ink:'var(--pc-ink-white)'}),
+  'Cam cổ điển':           (side)=>({icon:true,face:`var(--pc-orange-${side})`,band:`var(--pc-band-${side})`,bandInk:`var(--pc-band-ink-${side})`,ink:'var(--pc-ink-white)'}),
   'Hổ phách':              (side)=>({face:`var(--pc-amber-${side})`,edge:`var(--pc-amber-edge-${side})`,ring:'var(--pc-ink)',ringW:.025,ink:'var(--pc-ink)'}),
   'Hổ phách · biểu tượng': (side)=>({icon:true,face:`var(--pc-amber-${side})`,edge:`var(--pc-amber-edge-${side})`,ring:'var(--pc-ink)',ringW:.025,ink:'var(--pc-ink)'}),
   'Hiện đại · biểu tượng': (side)=>({icon:true,outline:true,face:`var(--pc-flat-${side})`,ink:'var(--pc-ink-white)'}),
@@ -324,7 +324,6 @@ function pieceSVG(cx,cy,R,side,t,set,lift){
     const k=s.bandInk,w=R*.028;
     g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>${meander(cx,cy,R*.8,R*.955,16,k,w)}<circle cx="${cx}" cy="${cy}" r="${R*.785}" fill="${s.face}"/>`;
     inner=R*.785;
-    if(s.ring){g+=`<circle cx="${cx}" cy="${cy}" r="${R*.69}" fill="none" stroke="${s.ring}" stroke-width="${R*s.ringW}"/>`;inner=R*.69;}
   }else g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.face}"/>`;
   if(s.icon){
     const sz=s.outline?R*1.55:inner*1.65;
