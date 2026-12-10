@@ -299,10 +299,11 @@ function meander(cx,cy,r1,r2,n,col,w,bg){
   const T=.835,M=.5,B=.165,pts=[];
   for(let k=0;k<n;k++){
     const rows=k%2?[B,M,T]:[T,M,B];
-    pts.push([k+.1,rows[0]],[k+.9,rows[0]],[k+.9,rows[1]],[k+.1,rows[1]],[k+.1,rows[2]],[k+.9,rows[2]]);
+    pts.push([k+.2,rows[0]],[k+.8,rows[0]],[k+.8,rows[1]],[k+.2,rows[1]],[k+.2,rows[2]],[k+.8,rows[2]]);
   }
   const d0=`M${pts.map(([u,v])=>pt(u,v)).join(' L')} Z`;
-  const rib=d*.33,lw=Math.max(.6,d*.075);
+  // bề rộng dải không vượt quá 28% bề rộng ô, để đoạn dọc của 2 ô kề nhau (cách 0,4 ô) không dính vào nhau
+  const uw=(r1+r2)/2*s,rib=Math.min(d*.33,uw*.28),lw=Math.max(.5,Math.min(d*.075,rib*.22));
   return `<circle cx="${cx}" cy="${cy}" r="${r1}" fill="none" stroke="${col}" stroke-width="${w}"/><circle cx="${cx}" cy="${cy}" r="${r2}" fill="none" stroke="${col}" stroke-width="${w}"/>
     <path d="${d0}" fill="none" stroke="${col}" stroke-width="${(rib+lw).toFixed(2)}" stroke-linejoin="miter"/><path d="${d0}" fill="none" stroke="${bg}" stroke-width="${(rib-lw).toFixed(2)}" stroke-linejoin="miter"/>`;
 }
