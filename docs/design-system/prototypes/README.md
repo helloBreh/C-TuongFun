@@ -33,6 +33,8 @@ Nguồn: `team-v1.html` (mở qua server tĩnh, đổi `?view=play|boards|pieces
 | `play-vs-bot-desktop-dark.png` | Như trên, chế độ tối |
 | `play-vs-bot-mobile-light.png` | Bản 375px, chat là nút nổi góc dưới phải |
 | `theme-boards.png` | 4 theme bàn: Gỗ đồng, Giấy dó, Mực tàu, Gỗ đêm |
-| `theme-pieces.png` | 3 bộ quân: Truyền thống, Sơn mài, Đồng vàng |
+| `theme-pieces.png` | 4 bộ quân: **Đỏ – Lục (mặc định)**, Truyền thống, Sơn mài, Đồng vàng |
+
+Bộ quân mặc định **Đỏ – Lục**: quân Đỏ nền đỏ nâu, quân Đen nền xanh lục, chữ kem, viền gỗ. Bộ này dùng **token đề xuất** chưa có trong `DESIGN.md`: `piece-red-fill` #9C3A1E, `piece-red-fill-hi` #BC552D, `piece-green-fill` #22463A, `piece-green-fill-hi` #35614F, `piece-rim` #E2B57A, `piece-rim-dark` #A06A34, `piece-ink-light` #F6EAC9. Cần người phụ trách design duyệt rồi mới thêm vào `DESIGN.md`.
 
 Ký hiệu trên bàn: vòng đứt vàng đồng = ô vừa rời đi, quầng vàng đồng = quân vừa đi, viền vàng = quân đang chọn, chấm xanh = nước đi hợp lệ, vòng xanh = quân ăn được.
