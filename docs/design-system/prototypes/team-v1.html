@@ -18,7 +18,7 @@
   --piece-rim:#E2B57A;--piece-rim-dark:#A06A34;--piece-ink-light:#F6EAC9;
   --board-paper:#F4F5EF;--board-frame:#D9774F;
   /* TOKEN ĐỀ XUẤT bộ quân theo ảnh mẫu (r = Đỏ, b = Đen) */
-  --pc-flat-r:#DA7757;--pc-flat-b:#383530;--pc-band-r:#EEC9AF;--pc-band-b:#E0D9C7;--pc-ink:#FFF3E3;--pc-ink-white:#FEFEF4;
+  --pc-flat-r:#DA7757;--pc-flat-b:#383530;--pc-band-r:#F6E0D2;--pc-band-b:#E6E0D2;--pc-band-ink-r:#B9573A;--pc-band-ink-b:#383530;--pc-ink:#FFF3E3;--pc-ink-white:#FEFEF4;
   --pc-orange-r:#E58761;--pc-orange-edge-r:#B9573A;--pc-orange-b:#2B2B2B;--pc-orange-edge-b:#141410;
   --pc-amber-r:#C7694F;--pc-amber-edge-r:#713928;--pc-amber-b:#4D4A45;--pc-amber-edge-b:#1F201B;
   --r-sm:6px;--r-md:10px;--r-lg:16px;--r-full:9999px;
@@ -247,7 +247,7 @@ const BOARD_THEMES = {
 // face: màu mặt quân; edge: màu cạnh dày (quân 3D), null = quân phẳng; ring: vòng trong; band: viền hoa văn chữ hồi
 const PIECE_SETS = {
   'Đỏ – Lục':              (side)=>({wood:true,face:`url(#face-${side})`,ink:'var(--piece-ink-light)'}),
-  'Cổ điển':               (side)=>({face:`var(--pc-flat-${side})`,band:`var(--pc-band-${side})`,ink:'var(--pc-ink)'}),
+  'Cổ điển':               (side)=>({face:`var(--pc-flat-${side})`,band:`var(--pc-band-${side})`,bandInk:`var(--pc-band-ink-${side})`,ink:'var(--pc-ink)'}),
   'Cam cổ điển':           (side)=>({face:`var(--pc-orange-${side})`,edge:`var(--pc-orange-edge-${side})`,ring:'var(--pc-ink-white)',ringW:.05,ink:'var(--pc-ink-white)'}),
   'Hổ phách':              (side)=>({face:`var(--pc-amber-${side})`,edge:`var(--pc-amber-edge-${side})`,ring:'var(--pc-ink)',ringW:.025,ink:'var(--pc-ink)'}),
   'Hổ phách · biểu tượng': (side)=>({icon:true,face:`var(--pc-amber-${side})`,edge:`var(--pc-amber-edge-${side})`,ring:'var(--pc-ink)',ringW:.025,ink:'var(--pc-ink)'}),
@@ -280,15 +280,17 @@ function pieceSVG(cx,cy,R,side,t,set,lift){
       <circle cx="${cx}" cy="${fy}" r="${fr}" fill="url(#gloss)"/>`;
     g+=`<circle cx="${cx}" cy="${fy}" r="${fr*.8}" fill="none" stroke="${s.ring}" stroke-width="${R*s.ringW}" opacity=".9"/>`;
     inner=fr*.8;
-  }else if(s.band){                                // Cổ điển: viền nhạt có hoa văn, mặt phẳng
-    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>${meander(cx,cy,R*.8,R*.95,16,s.face,R*.025)}
-      <circle cx="${cx}" cy="${cy}" r="${R*.985}" fill="none" stroke="${s.face}" stroke-width="${R*.03}"/><circle cx="${cx}" cy="${cy}" r="${R*.76}" fill="${s.face}"/>`;
-    inner=R*.76;
+  }else if(s.band){                                // Cổ điển: viền chữ hồi giống hệt nhau ở hai bên, chỉ khác màu
+    const k=s.bandInk,w=R*.022;
+    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>
+      <circle cx="${cx}" cy="${cy}" r="${R*.975}" fill="none" stroke="${k}" stroke-width="${w}"/><circle cx="${cx}" cy="${cy}" r="${R*.795}" fill="none" stroke="${k}" stroke-width="${w}"/>
+      ${meander(cx,cy,R*.83,R*.94,22,k,w)}<circle cx="${cx}" cy="${cy}" r="${R*.77}" fill="${s.face}"/>`;
+    inner=R*.77;
   }else g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.face}"/>`;
   if(s.icon){
     const sz=s.outline?R*1.55:inner*1.65;
     g+=`<use href="#ico-${t}" x="${cx-sz/2}" y="${fy-sz/2}" width="${sz}" height="${sz}" fill="${s.ink}" color="${s.ink}" style="--hole:${s.outline?'var(--pc-flat-b)':s.face}" ${s.outline?`stroke="var(--pc-flat-b)" stroke-width="5" paint-order="stroke" stroke-linejoin="round"`:''}/>`;
-  }else g+=`<text x="${cx}" y="${fy}" dy="0.36em" text-anchor="middle" font-family="LXGW WenKai TC" font-weight="700" font-size="${inner*(s.wood?1.45:1.32)}" fill="${s.ink}">${CH[side][t]}</text>`;
+  }else g+=`<text x="${cx}" y="${fy}" dy="0.36em" text-anchor="middle" font-family="LXGW WenKai TC" font-weight="700" font-size="${inner*(s.wood?1.45:s.band?1.5:1.32)}" fill="${s.ink}">${CH[side][t]}</text>`;
   return `<g ${up}><title>${NAME}</title>${g}</g>`;
 }
 
