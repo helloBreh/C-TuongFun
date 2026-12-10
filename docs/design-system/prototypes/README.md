@@ -38,7 +38,7 @@ Nguồn: `team-v1.html` (mở qua server tĩnh, đổi `?view=play|boards|pieces
 
 Bộ quân mặc định **Đỏ – Lục**: quân Đỏ nền đỏ nâu, quân Đen nền xanh lục, chữ kem, viền gỗ. Bộ này dùng **token đề xuất** chưa có trong `DESIGN.md`: `piece-red-fill` #9C3A1E, `piece-red-fill-hi` #BC552D, `piece-green-fill` #22463A, `piece-green-fill-hi` #35614F, `piece-rim` #E2B57A, `piece-rim-dark` #A06A34, `piece-ink-light` #F6EAC9.
 
-Bàn mặc định **Giấy kem** (nền kem, kẻ mực `secondary`, viền đỏ cam) cũng dùng token đề xuất: `board-paper` #F5F2E9, `board-frame` #D9774F. Cả hai chế độ sáng và tối đều dùng bàn này. Cần người phụ trách design duyệt rồi mới thêm vào `DESIGN.md`.
+Bàn mặc định **Giấy kem** (nền kem, kẻ mực `secondary`, viền đỏ cam) cũng dùng token đề xuất: `board-paper` #F4F5EF, `board-frame` #D9774F. Cả hai chế độ sáng và tối đều dùng bàn này. Cần người phụ trách design duyệt rồi mới thêm vào `DESIGN.md`.
 
 Bộ quân hình ảnh dùng 7 icon do nhóm tự vẽ (SVG `<symbol id="ico-*">` trong `team-v1.html`). Hai bên cùng icon, nên Đỏ có vòng trong liền, Đen có vòng trong đứt; như vậy không phân biệt chỉ bằng màu. Mỗi quân có `<title>` ghi tên (ví dụ "Mã Đỏ") cho trình đọc màn hình.
 
