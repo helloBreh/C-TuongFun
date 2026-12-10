@@ -61,7 +61,7 @@ h2{font:600 20px/1.4 "Be Vietnam Pro",sans-serif}
 
 /* ---- Gallery ---- */
 .gallery{padding:var(--s-xl)}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s-lg);margin-top:var(--s-lg)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-lg);margin-top:var(--s-lg)}
 .tile h2{margin-bottom:var(--s-sm)}
 .tile .box{background:var(--surface-alt);border-radius:var(--r-lg);padding:var(--s-md)}
 .pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--s-lg);margin-top:var(--s-lg)}
@@ -78,6 +78,15 @@ h2{font:600 20px/1.4 "Be Vietnam Pro",sans-serif}
   <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--piece-rim)"/><stop offset="1" stop-color="var(--piece-rim-dark)"/></linearGradient>
   <radialGradient id="face-r" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="var(--piece-red-fill-hi)"/><stop offset="1" stop-color="var(--piece-red-fill)"/></radialGradient>
   <radialGradient id="face-b" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="var(--piece-green-fill-hi)"/><stop offset="1" stop-color="var(--piece-green-fill)"/></radialGradient>
+
+  <!-- Icon quân cờ tự vẽ (khung 100x100). Màu chính = fill của <use>, chi tiết khoét = var(--hole) -->
+  <symbol id="ico-r" viewBox="0 0 100 100"><path d="M22 34 Q50 14 84 26 L82 34 Q52 26 26 42 Z"/><path d="M46 40 H80 V68 H46 Z"/><path d="M52 46 H74 V60 H52 Z" fill="var(--hole)"/><path d="M14 74 L46 60 L50 66 L18 80 Z"/><circle cx="40" cy="70" r="18"/><circle cx="40" cy="70" r="11" fill="var(--hole)"/><circle cx="40" cy="70" r="4.5"/><path d="M40 59 V81 M29 70 H51" stroke="currentColor" stroke-width="2.6"/></symbol>
+  <symbol id="ico-c" viewBox="0 0 100 100"><path d="M26 54 L70 30 Q82 25 85 36 Q87 44 78 48 L36 70 Z"/><circle cx="80" cy="38" r="4" fill="var(--hole)"/><circle cx="40" cy="66" r="17"/><circle cx="40" cy="66" r="9.5" fill="var(--hole)"/><circle cx="40" cy="66" r="4"/></symbol>
+  <symbol id="ico-n" viewBox="0 0 100 100"><path d="M30 84 H72 Q70 70 66 62 Q74 48 70 36 Q64 20 46 20 L42 12 L36 22 Q26 28 22 42 Q20 50 26 54 Q32 56 40 50 Q46 48 46 54 Q42 64 30 74 Z"/><circle cx="48" cy="32" r="3.6" fill="var(--hole)"/><path d="M26 48 Q29 47 30 50" stroke="var(--hole)" stroke-width="2.4" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="ico-b" viewBox="0 0 100 100"><path d="M72 86 V60 Q84 52 84 36 Q82 14 56 14 Q32 14 26 34 Q22 48 26 60 Q30 72 24 80 Q20 86 26 88 Q34 90 36 80 Q38 70 40 64 Q46 68 52 66 V86 Z"/><path d="M54 28 Q72 26 74 42 Q74 56 60 58 Q54 46 54 28 Z" fill="none" stroke="var(--hole)" stroke-width="3.4" stroke-linejoin="round"/><circle cx="40" cy="36" r="3.8" fill="var(--hole)"/><path d="M42 58 Q36 62 30 58" fill="none" stroke="var(--hole)" stroke-width="3.2" stroke-linecap="round"/></symbol>
+  <symbol id="ico-a" viewBox="0 0 100 100"><path d="M50 16 L78 28 Q78 62 50 84 Q22 62 22 28 Z"/><path d="M50 28 L66 35 Q66 58 50 72 Q34 58 34 35 Z" fill="none" stroke="var(--hole)" stroke-width="3"/><path d="M50 38 V60 M41 48 H59" stroke="var(--hole)" stroke-width="3.4" stroke-linecap="round"/></symbol>
+  <symbol id="ico-k" viewBox="0 0 100 100"><path d="M48 26 V14 Q56 6 66 12 Q58 14 54 26 Z"/><path d="M26 60 Q26 26 50 24 Q74 26 74 60 Z"/><circle cx="50" cy="44" r="5" fill="var(--hole)"/><rect x="20" y="58" width="60" height="8" rx="3"/><path d="M28 66 H72 L74 84 L62 78 V70 H38 V78 L26 84 Z"/><path d="M40 70 H60 V76 H40 Z" fill="var(--hole)"/></symbol>
+  <symbol id="ico-p" viewBox="0 0 100 100"><circle cx="50" cy="30" r="12"/><path d="M40 44 H60 L57 52 H43 Z"/><path d="M34 78 Q34 60 44 52 H56 Q66 60 66 78 Z"/><rect x="28" y="76" width="44" height="8" rx="3"/></symbol>
 </defs></svg>
 
 <!-- Màn hình chơi (desktop) -->
@@ -119,14 +128,14 @@ h2{font:600 20px/1.4 "Be Vietnam Pro",sans-serif}
 <!-- Theme bàn cờ -->
 <section class="view gallery" id="boards">
   <h1>Theme bàn cờ</h1>
-  <p class="label">Giấy kem (mặc định) dùng token đề xuất board-paper / board-frame; các theme khác dùng token có sẵn</p>
+  <p class="label">Texture tự dựng bằng SVG. Màu theme là đề xuất, chưa có trong DESIGN.md</p>
   <div class="grid" id="board-grid"></div>
 </section>
 
 <!-- Bộ quân -->
 <section class="view gallery" id="pieces">
   <h1>Bộ quân cờ</h1>
-  <p class="label">Chữ Hán luôn khác nhau giữa Đỏ và Đen — không phân biệt chỉ bằng màu</p>
+  <p class="label">Bộ chữ: Đỏ và Đen khác chữ Hán. Bộ hình ảnh: cùng icon, vòng trong Đỏ liền / Đen đứt — không phân biệt chỉ bằng màu</p>
   <div class="pgrid" id="piece-grid"></div>
 </section>
 
@@ -153,16 +162,51 @@ const SEL  = [4,7];                   // Pháo Đỏ đang chọn
 
 function parse(fen){const rows=fen.split('/'),out=[];rows.forEach((row,y)=>{let x=0;for(const c of row){if(/\d/.test(c))x+=+c;else{out.push({x,y,side:c===c.toUpperCase()?'r':'b',t:c.toLowerCase()});x++}}});return out}
 
-// theme bàn: nền, đường kẻ, viền ngoài
+// ---- Theme bàn cờ ----
+// Texture tự dựng bằng SVG (feTurbulence/pattern), không dùng ảnh bên ngoài.
+// Màu theme là đề xuất, chưa có trong DESIGN.md.
+const hex=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(3));
+function noise(id,freq,oct,seed,color,k,c,table){
+  const [r,g,b]=hex(color);
+  return `<filter id="${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="${oct}" seed="${seed}"/>
+  <feColorMatrix type="matrix" values="0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  ${k} 0 0 0 ${c}"/>${table?`<feComponentTransfer><feFuncA type="table" tableValues="${table}"/></feComponentTransfer>`:''}<feComposite in2="SourceAlpha" operator="in"/></filter>`;
+}
+// sóng tranh khắc ở góc (vẽ ở góc trên-trái, lật cho 3 góc còn lại)
+function waveCorner(sz,col,foam){
+  const u=sz/100;const P=(d)=>d.replace(/-?\d+(\.\d+)?/g,n=>(+n*u).toFixed(1));
+  return `<path d="${P('M0 0 H78 Q60 4 52 18 Q46 30 34 28 Q22 26 24 14 Q14 22 18 36 Q24 52 10 60 Q4 63 0 70 Z')}" fill="${col}"/>
+  <path d="${P('M64 6 Q50 10 46 22 M40 10 Q30 12 30 20 M12 40 Q16 50 6 56 M58 2 Q44 4 38 14')}" fill="none" stroke="${foam}" stroke-width="${2.2*u}" stroke-linecap="round"/>
+  ${[[84,8,3],[90,16,2],[80,18,2.2],[8,80,3],[16,88,2],[4,90,2.4],[70,28,1.8]].map(([x,y,r])=>`<circle cx="${x*u}" cy="${y*u}" r="${r*u}" fill="${col}"/>`).join('')}`;
+}
 const BOARD_THEMES = {
-  'Giấy kem':  {bg:'var(--board-paper)',line:'var(--secondary)',frame:'var(--board-frame)'},
-  'Gỗ đồng':   {bg:'var(--board)',line:'var(--board-line)',frame:'var(--board-line)'},
-  'Giấy dó':   {bg:'var(--surface)',line:'var(--board-line)',frame:'var(--primary)'},
-  'Mực tàu':   {bg:'var(--surface-alt)',line:'var(--secondary)',frame:'var(--secondary)'},
-  'Gỗ đêm':    {bg:'#8A6A3A',line:'#2A1C0B',frame:'var(--accent)'},
+  'Giấy kem':   {bg:'var(--board-paper)',line:'var(--secondary)',frame:'var(--board-frame)'},
+  'Gỗ óc chó':  {bg:'#4B2C1B',line:'#D6AD72',frame:'#D6AD72',
+    tex:(c,W,H,X,Y,cell)=>{
+      let d=`<defs>${noise('gr-w'+c,'0.006 0.09',3,4,'#1E0F07',1.1,-.25)}
+        <pattern id="pq-a${c}" width="${cell/5}" height="${cell/5}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${cell/10}" height="${cell/5}" fill="#6A4128" opacity=".55"/></pattern>
+        <pattern id="pq-b${c}" width="${cell/5}" height="${cell/5}" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="${cell/10}" height="${cell/5}" fill="#6A4128" opacity=".55"/></pattern></defs>`;
+      for(let i=0;i<8;i++)for(let j=0;j<9;j++)if(j!==4)d+=`<rect x="${X(i)}" y="${Y(j)}" width="${cell}" height="${cell}" fill="url(#pq-${(i+j)%2?'a':'b'}${c})"/>`;
+      return d+`<rect width="${W}" height="${H}" rx="16" filter="url(#gr-w${c})"/>`;}},
+  'Giấy lục':   {bg:'#6E9A6A',line:'#1F4A2C',frame:'#1F4A2C',
+    tex:(c,W,H,X,Y,cell)=>`<defs>${noise('gr-p'+c,'0.9',2,2,'#8C7A4E',.5,-.15)}</defs>
+      <rect x="${X(0)-cell*.32}" y="${Y(0)-cell*.32}" width="${cell*8.64}" height="${cell*9.64}" rx="${cell*.12}" fill="#EDE2C2" stroke="#4E7A4C" stroke-width="2"/>
+      <rect x="${X(0)-cell*.32}" y="${Y(0)-cell*.32}" width="${cell*8.64}" height="${cell*9.64}" rx="${cell*.12}" filter="url(#gr-p${c})"/>`},
+  'Cẩm thạch':  {bg:'#CFDDE1',line:'#4C6377',frame:'#4C6377',
+    tex:(c,W,H)=>`<defs>${noise('gr-m'+c,'0.011',5,11,'#7F9CAD',1,0,'0 0 0 0 0 .85 0 0 0 0 0 0 .55 0 0 0 0 0')}${noise('gr-m2'+c,'0.03',3,5,'#FFFFFF',.9,-.35)}</defs>
+      <rect width="${W}" height="${H}" rx="16" filter="url(#gr-m2${c})"/><rect width="${W}" height="${H}" rx="16" filter="url(#gr-m${c})"/>`},
+  'Sóng xanh':  {bg:'#F2E8D0',line:'#1E4C78',frame:'#1E4C78',
+    tex:(c,W,H,X,Y,cell)=>{const sz=cell*2.6,w=waveCorner(sz,'#2B5D8C','#F2E8D0');
+      const cloud=(x,y)=>`<path d="M${x} ${y} q${cell*.3} -${cell*.25} ${cell*.6} 0 q${cell*.25} -${cell*.15} ${cell*.45} ${cell*.05} h-${cell*1.05}z" fill="#9DB6CC" opacity=".7"/>`;
+      return `<g>${w}</g><g transform="translate(${W},0) scale(-1,1)">${w}</g><g transform="translate(0,${H}) scale(1,-1)">${w}</g><g transform="translate(${W},${H}) scale(-1,-1)">${w}</g>`
+        +cloud(W*.35,cell*.32)+cloud(W*.6,H-cell*.12)+cloud(cell*.05,H*.45)+cloud(W-cell*1.1,H*.55);}},
+  'Gỗ sáng':    {bg:'#F1D2A3',line:'#B08758',frame:'#B08758',
+    tex:(c,W,H)=>`<defs>${noise('gr-l'+c,'0.004 0.06',4,9,'#C99A62',1.2,-.45)}</defs><rect width="${W}" height="${H}" rx="16" filter="url(#gr-l${c})"/>`},
 };
 // bộ quân
 const PIECE_SETS = {
+  // Bộ hình ảnh: hai bên cùng icon → phân biệt thêm bằng vòng trong (Đỏ liền, Đen đứt), không chỉ bằng màu
+  'Biểu tượng gỗ': (side)=>({rim:true,icon:true,face:`url(#face-${side})`,ink:'var(--piece-ink-light)'}),
+  'Biểu tượng':    (side)=>({icon:true,flat:true,face:side==='r'?'var(--board-frame)':'var(--secondary)',ink:'var(--piece-face)'}),
   'Đỏ – Lục':     (side)=>({rim:true,face:`url(#face-${side})`,ink:'var(--piece-ink-light)'}),
   'Truyền thống': (side)=>({face:'var(--piece-face)',ink:side==='r'?'var(--piece-red)':'var(--piece-black)',ring:side==='r'?'var(--piece-red)':'var(--piece-black)'}),
   'Sơn mài':      (side)=>({face:side==='r'?'var(--piece-red)':'var(--piece-black)',ink:'var(--piece-face)',ring:'var(--piece-face)'}),
@@ -171,6 +215,15 @@ const PIECE_SETS = {
 
 function pieceSVG(cx,cy,R,side,t,set,lift){
   const s=PIECE_SETS[set](side);
+  const NAME={k:'Tướng',a:'Sĩ',b:'Tượng',n:'Mã',r:'Xe',c:'Pháo',p:'Tốt'}[t]+(side==='r'?' Đỏ':' Đen');
+  if(s.icon){
+    const ring=`<circle cx="${cx}" cy="${cy}" r="${R*(s.rim?.74:.8)}" fill="none" stroke="${s.ink}" stroke-opacity="${s.rim?.55:.8}" stroke-width="${R*.045}" ${side==='b'?`stroke-dasharray="${R*.12} ${R*.08}"`:''}/>`;
+    const sz=R*1.42;
+    return `<g ${lift?'transform="translate(0,-2)"':''}><title>${NAME}</title>
+    <circle cx="${cx}" cy="${cy+(lift?4:2)}" r="${R}" fill="rgba(0,0,0,${lift?.35:.25})"/>
+    ${s.rim?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#rim)"/><circle cx="${cx}" cy="${cy}" r="${R*.84}" fill="${s.face}"/>`:`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.face}"/>`}
+    ${ring}<use href="#ico-${t}" x="${cx-sz/2}" y="${cy-sz/2}" width="${sz}" height="${sz}" fill="${s.ink}" color="${s.ink}" style="--hole:${s.face.startsWith('url')?(side==='r'?'var(--piece-red-fill)':'var(--piece-green-fill)'):s.face}"/></g>`;
+  }
   if(s.rim)return `<g ${lift?'transform="translate(0,-2)"':''}>
     <circle cx="${cx}" cy="${cy+(lift?4:2)}" r="${R}" fill="rgba(0,0,0,${lift?.35:.25})"/>
     <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#rim)"/>
@@ -187,6 +240,7 @@ function pieceSVG(cx,cy,R,side,t,set,lift){
 function boardSVG({cell=56,theme='Giấy kem',set='Đỏ – Lục',pieces=true,marks=true,coords=true}={}){
   const th=BOARD_THEMES[theme],pad=cell*.75,W=cell*8+pad*2,H=cell*9+pad*2,X=i=>pad+i*cell,Y=j=>pad+j*cell,lw=Math.max(1.2,cell/37);
   let g=`<rect x="0" y="0" width="${W}" height="${H}" rx="16" fill="${th.bg}"/>`;
+  if(th.tex)g+=th.tex(cell,W,H,X,Y,cell);
   g+=`<rect x="${X(0)-cell*.18}" y="${Y(0)-cell*.18}" width="${cell*8+cell*.36}" height="${cell*9+cell*.36}" fill="none" stroke="${th.frame}" stroke-width="${lw*1.6}"/>`;
   for(let j=0;j<10;j++)g+=`<line x1="${X(0)}" y1="${Y(j)}" x2="${X(8)}" y2="${Y(j)}" stroke="${th.line}" stroke-width="${lw}"/>`;
   for(let i=0;i<9;i++){
@@ -216,14 +270,15 @@ function boardSVG({cell=56,theme='Giấy kem',set='Đỏ – Lục',pieces=true,
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Bàn cờ">${g}</svg>`;
 }
 
-// sample 2x3 quân cho gallery bộ quân
-function pieceSample(set,dark){
-  const c=72,W=c*3+c,H=c*2+c,pad=c*.5;
-  const items=[['r','b'],['b','r'],['r','c'],['b','n'],['r','k'],['b','p']];
-  let g=`<rect width="${W}" height="${H}" rx="16" fill="${dark?'#8A6A3A':'var(--board)'}"/>`;
-  for(let j=0;j<2;j++)g+=`<line x1="0" y1="${pad+c*.5+j*c*1.1}" x2="${W}" y2="${pad+c*.5+j*c*1.1}" stroke="${dark?'#2A1C0B':'var(--board-line)'}" stroke-width="1.5"/>`;
-  for(let i=0;i<3;i++)g+=`<line x1="${pad+c*.5+i*c*1.1}" y1="0" x2="${pad+c*.5+i*c*1.1}" y2="${H}" stroke="${dark?'#2A1C0B':'var(--board-line)'}" stroke-width="1.5"/>`;
-  items.forEach(([s,t],k)=>{const i=k%3,j=Math.floor(k/3);g+=pieceSVG(pad+c*.5+i*c*1.1,pad+c*.5+j*c*1.1,c*.46,s,t,set)});
+// mẫu 2 hàng x 4 quân trên nền giấy kem cho gallery bộ quân
+function pieceSample(set){
+  const c=72,step=c*1.1,cols=4,pad=c*.5,W=pad*2+c+step*(cols-1),H=pad*2+c+step;
+  const items=[['r','b'],['b','r'],['r','c'],['b','a'],['b','n'],['r','k'],['b','p'],['r','a']];
+  const P=i=>pad+c*.5+i*step;
+  let g=`<rect width="${W}" height="${H}" rx="16" fill="var(--board-paper)"/>`;
+  for(let j=0;j<2;j++)g+=`<line x1="0" y1="${P(j)}" x2="${W}" y2="${P(j)}" stroke="var(--secondary)" stroke-width="1.5"/>`;
+  for(let i=0;i<cols;i++)g+=`<line x1="${P(i)}" y1="0" x2="${P(i)}" y2="${H}" stroke="var(--secondary)" stroke-width="1.5"/>`;
+  items.forEach(([s,t],k)=>{g+=pieceSVG(P(k%cols),P(Math.floor(k/cols)),c*.46,s,t,set)});
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
 }
 
@@ -234,8 +289,8 @@ const isDark=!!q.get('dark');
 document.getElementById('board-main').innerHTML=boardSVG({cell:62,theme:'Giấy kem',set:q.get('set')||'Đỏ – Lục'});
 document.getElementById('board-mobile').innerHTML=boardSVG({cell:38,theme:'Giấy kem',coords:false});
 document.getElementById('board-mobile').firstChild.setAttribute('width','100%');document.getElementById('board-mobile').firstChild.removeAttribute('height');
-document.getElementById('board-grid').innerHTML=Object.keys(BOARD_THEMES).map(t=>`<div class="tile"><h2>${t}</h2><div class="box">${boardSVG({cell:30,theme:t,pieces:false,coords:false}).replace(/width="[\d.]+" height="[\d.]+"/,'width="100%"')}</div></div>`).join('');
-document.getElementById('piece-grid').innerHTML=Object.keys(PIECE_SETS).map(s=>`<div class="tile"><h2>${s}</h2><div class="box">${pieceSample(s,isDark)}</div></div>`).join('');
+document.getElementById('board-grid').innerHTML=Object.keys(BOARD_THEMES).map(t=>`<div class="tile"><h2>${t}</h2><div class="box">${boardSVG({cell:40,theme:t,pieces:false,coords:false}).replace(/width="[\d.]+" height="[\d.]+"/,'width="100%"')}</div></div>`).join('');
+document.getElementById('piece-grid').innerHTML=Object.keys(PIECE_SETS).map(s=>`<div class="tile"><h2>${s}</h2><div class="box">${pieceSample(s)}</div></div>`).join('');
 </script>
 </body>
 </html>
