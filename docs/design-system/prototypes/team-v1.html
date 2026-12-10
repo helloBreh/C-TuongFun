@@ -321,9 +321,9 @@ function pieceSVG(cx,cy,R,side,t,set,lift){
     g+=`<circle cx="${cx}" cy="${fy}" r="${fr*.8}" fill="none" stroke="${s.ring}" stroke-width="${R*s.ringW}" opacity=".9"/>`;
     inner=fr*.8;
   }else if(s.band){                                // Cổ điển: nền viền đậm, hoa văn chữ hồi nét kem, giống nhau ở hai bên
-    const k=s.bandInk,w=R*.028;
-    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>${meander(cx,cy,R*.8,R*.955,16,k,w)}<circle cx="${cx}" cy="${cy}" r="${R*.785}" fill="${s.face}"/>`;
-    inner=R*.785;
+    const k=s.bandInk,w=R*.022;
+    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>${meander(cx,cy,R*.78,R*.96,12,k,w)}<circle cx="${cx}" cy="${cy}" r="${R*.765}" fill="${s.face}"/>`;
+    inner=R*.765;
   }else g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.face}"/>`;
   if(s.icon){
     const sz=s.outline?R*1.55:inner*1.65;
