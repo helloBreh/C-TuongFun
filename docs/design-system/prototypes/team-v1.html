@@ -291,16 +291,16 @@ const PIECE_SETS = {
   'Hiện đại · biểu tượng': (side)=>({icon:true,outline:true,face:`var(--pc-flat-${side})`,ink:'var(--pc-ink-white)'}),
 };
 
-// viền hoa văn chữ hồi (回纹) chạy quanh quân, vẽ trong tọa độ cực (u dọc vòng, v từ mép trong 0 → mép ngoài 1).
-// Mỗi ô có 2 móc vuông lồng nhau: móc A mọc từ mép trong, móc B = A xoay 180° mọc từ mép ngoài
-// → hoa văn đối xứng, nhìn từ mép trong hay mép ngoài đều giống nhau (như mẫu).
+// viền hoa văn chữ hồi (回纹) kiểu khắc trên quân gỗ: dải hẹp, móc nhỏ nối liền thành một đường chạy vòng,
+// nét mảnh, khoảng hở ≈ bề rộng nét; 2 đường chỉ bao dải. Vẽ trong tọa độ cực (u dọc vòng, v: mép trong 0 → mép ngoài 1).
 function meander(cx,cy,r1,r2,n,col,w){
   const pt=(a,r)=>`${(cx+r*Math.cos(a)).toFixed(2)},${(cy+r*Math.sin(a)).toFixed(2)}`,s=2*Math.PI/n,d=r2-r1;
-  const A=[[0,0],[0,.68],[.42,.68],[.42,.34]];   // móc gấp một lần, đủ thoáng ở cỡ nhỏ
-  const B=A.map(([u,v])=>[1-u,1-v]);
-  const line=(P,a0)=>`<polyline points="${P.map(([u,v])=>pt(a0+u*s,r1+v*d)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="miter" stroke-linecap="square"/>`;
-  let p=`<circle cx="${cx}" cy="${cy}" r="${r1}" fill="none" stroke="${col}" stroke-width="${w}"/><circle cx="${cx}" cy="${cy}" r="${r2}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
-  for(let k=0;k<n;k++){const a0=k*s-Math.PI/2;p+=line(A,a0)+line(B,a0);}
+  // một ô: từ chân đi lên, sang phải, xuống, sang trái, lên (xoắn vuông), rồi nối chân sang ô kế
+  const K=[[0,0],[0,1],[.8,1],[.8,.25],[.4,.25],[.4,.62],[.58,.62]];
+  let p='';
+  for(let k=0;k<n;k++){const a0=k*s-Math.PI/2;
+    p+=`<polyline points="${K.map(([u,v])=>pt(a0+u*s,r1+v*d)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="miter"/>`;
+    p+=`<path d="M${pt(a0,r1)} L${pt(a0+s,r1)}" stroke="${col}" stroke-width="${w}"/>`;}
   return p;
 }
 
@@ -314,6 +314,20 @@ function pieceSVG(cx,cy,R,side,t,set,lift){
     g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#rim)"/><circle cx="${cx}" cy="${cy}" r="${R*.84}" fill="${s.face}"/>
       <circle cx="${cx}" cy="${cy}" r="${R*.74}" fill="none" stroke="var(--piece-ink-light)" stroke-opacity=".35" stroke-width="${R*.03}"/>`;
     inner=R*.84;
+  }else if(s.edge){                                // quân dày: cạnh tối lộ ra phía dưới
+    fy=cy-R*.05;fr=R*.95;
+    g+=`<circle cx="${cx}" cy="${cy+R*.05}" r="${fr}" fill="${s.edge}"/><circle cx="${cx}" cy="${fy}" r="${fr}" fill="${s.face}"/>
+      <circle cx="${cx}" cy="${fy}" r="${fr}" fill="url(#gloss)"/>`;
+    g+=`<circle cx="${cx}" cy="${fy}" r="${fr*.8}" fill="none" stroke="${s.ring}" stroke-width="${R*s.ringW}" opacity=".9"/>`;
+    inner=fr*.8;
+  }else if(s.band){                                // Cổ điển: dải hoa văn hẹp khắc nét mảnh, có viền trơn ngoài và đường chỉ trong
+    const k=s.bandInk,w=Math.max(.7,R*.018),n=Math.max(14,Math.min(32,Math.round(R*.55)));
+    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>
+      <circle cx="${cx}" cy="${cy}" r="${R*.915}" fill="none" stroke="${k}" stroke-width="${w}"/>
+      ${meander(cx,cy,R*.8,R*.885,n,k,w)}
+      <circle cx="${cx}" cy="${cy}" r="${R*.77}" fill="none" stroke="${k}" stroke-width="${w}"/>
+      <circle cx="${cx}" cy="${cy}" r="${R*.75}" fill="${s.face}"/>`;
+    inner=R*.75;
   }else if(s.edge){                                // quân dày: cạnh tối lộ ra phía dưới
     fy=cy-R*.05;fr=R*.95;
     g+=`<circle cx="${cx}" cy="${cy+R*.05}" r="${fr}" fill="${s.edge}"/><circle cx="${cx}" cy="${fy}" r="${fr}" fill="${s.face}"/>
