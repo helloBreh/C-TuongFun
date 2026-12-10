@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Trợ lý Cờ Tướng Úp — E2E với mock /api/chat', () => {
-  test('nhận SSE streaming và khóa nút gửi trong lúc đang trả lời', async ({ page }) => {
+  test('chuyển sang tab Trợ lý AI từ Supporting Pane, nhận SSE streaming và mở lại ô nhập', async ({
+    page,
+  }) => {
     await page.route('**/api/chat', async (route) => {
       const sseBody = [
         'data: {"type":"tool","name":"get_board_state"}\n\n',
@@ -19,6 +21,9 @@ test.describe('Trợ lý Cờ Tướng Úp — E2E với mock /api/chat', () => 
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
+
+    // Ở màn hình Large (1280px), bấm tab Trợ lý AI trên Supporting Pane (hoặc Rail)
+    await page.getByTestId('supporting-tab-assistant').click();
 
     const input = page.getByTestId('chat-input');
     const sendBtn = page.getByTestId('chat-send-btn');

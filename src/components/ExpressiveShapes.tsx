@@ -104,7 +104,15 @@ export type AppIconName =
   | 'close'
   | 'send'
   | 'check'
-  | 'mystery';
+  | 'mystery'
+  | 'volumeOn'
+  | 'volumeOff'
+  | 'focus'
+  | 'skipStart'
+  | 'stepBack'
+  | 'stepForward'
+  | 'skipEnd'
+  | 'trophy';
 
 export function AppIcon({
   name,
@@ -253,6 +261,62 @@ export function AppIcon({
           <circle cx="12" cy="12" r="9" />
           <path d="M9.6 9.4a2.5 2.5 0 0 1 4.6 1.3c0 1.6-2.2 2-2.2 3.3" />
           <circle cx="12" cy="17.2" r="0.8" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'volumeOn':
+      return (
+        <svg {...common}>
+          <path d="M11 5L6 9H3v6h3l5 4V5z" />
+          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+          <path d="M18.5 6a8.5 8.5 0 0 1 0 12" />
+        </svg>
+      );
+    case 'volumeOff':
+      return (
+        <svg {...common}>
+          <path d="M11 5L6 9H3v6h3l5 4V5z" />
+          <line x1="21" y1="9" x2="15" y2="15" />
+          <line x1="15" y1="9" x2="21" y2="15" />
+        </svg>
+      );
+    case 'focus':
+      return (
+        <svg {...common}>
+          <path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4" />
+        </svg>
+      );
+    case 'skipStart':
+      return (
+        <svg {...common}>
+          <path d="M6 6v12" />
+          <path d="M18 6l-8 6 8 6V6z" />
+        </svg>
+      );
+    case 'stepBack':
+      return (
+        <svg {...common}>
+          <path d="M15 6l-6 6 6 6" />
+        </svg>
+      );
+    case 'stepForward':
+      return (
+        <svg {...common}>
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      );
+    case 'skipEnd':
+      return (
+        <svg {...common}>
+          <path d="M18 6v12" />
+          <path d="M6 6l8 6-8 6V6z" />
+        </svg>
+      );
+    case 'trophy':
+      return (
+        <svg {...common}>
+          <path d="M8 4h8v5a4 4 0 0 1-8 0V4z" />
+          <path d="M8 6H5a2 2 0 0 0 0 4h3M16 6h3a2 2 0 0 1 0 4h-3" />
+          <path d="M12 13v4M8 20h8M10 17h4" />
         </svg>
       );
   }

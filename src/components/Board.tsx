@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId } from 'react';
+import React, { useId, useMemo } from 'react';
 import {
   BOARD_COLS,
   BOARD_ROWS,
@@ -10,10 +10,11 @@ import {
   toIndex,
   type GameState,
   type Move,
+  type Piece,
 } from '@/engine';
 import { VI } from '@/i18n/vi';
 import { BOARD_THEMES, type BoardThemeId, type PieceThemeId } from '@/styles/themes';
-import { PieceSvg } from './Piece';
+import { FlippingPiece } from './Piece';
 
 export interface BoardProps {
   readonly state: GameState;
@@ -26,6 +27,8 @@ export interface BoardProps {
   readonly flipped: boolean;
   readonly showRiverHanzi: boolean;
   readonly lastRevealedSquare: number | null;
+  readonly captureBurst: { readonly square: number; readonly seq: number } | null;
+  readonly zenMode?: boolean;
   readonly onSquareClick: (squareIndex: number) => void;
 }
 
@@ -36,15 +39,13 @@ const GRID_W = (BOARD_COLS - 1) * CELL; // 640
 const GRID_H = (BOARD_ROWS - 1) * CELL; // 720
 const SVG_W = GRID_W + PAD_X * 2; // 752
 const SVG_H = GRID_H + PAD_Y * 2; // 832
+const PIECE_SIZE = CELL * 0.94; // 75.2
 
-/** Các giao điểm đặt dấu hoa thị chữ L (Pháo & Tốt) theo bàn cờ chuẩn */
 const MARKER_POINTS: readonly (readonly [number, number])[] = [
-  // Pháo Đen & Đỏ
   [2, 1],
   [2, 7],
   [7, 1],
   [7, 7],
-  // Tốt Đen & Đỏ
   [3, 0],
   [3, 2],
   [3, 4],
@@ -75,7 +76,6 @@ function toVisualCoords(
     : { vRow: row, vCol: col };
 }
 
-/** Dựng dấu hoa thị chữ L quanh giao điểm Pháo/Tốt (tự ẩn nửa ngoài biên cột 0 và 8) */
 function renderRegistrationMark(row: number, col: number, stroke: string) {
   const x = coordX(col);
   const y = coordY(row);
@@ -84,12 +84,10 @@ function renderRegistrationMark(row: number, col: number, stroke: string) {
   const paths: string[] = [];
 
   if (col > 0) {
-    // Góc trên-trái & dưới-trái
     paths.push(`M ${x - gap - len} ${y - gap} H ${x - gap} V ${y - gap - len}`);
     paths.push(`M ${x - gap - len} ${y + gap} H ${x - gap} V ${y + gap + len}`);
   }
   if (col < BOARD_COLS - 1) {
-    // Góc trên-phải & dưới-phải
     paths.push(`M ${x + gap + len} ${y - gap} H ${x + gap} V ${y - gap - len}`);
     paths.push(`M ${x + gap + len} ${y + gap} H ${x + gap} V ${y + gap + len}`);
   }
@@ -106,8 +104,8 @@ function renderRegistrationMark(row: number, col: number, stroke: string) {
   );
 }
 
-/** Dựng nền SVG bàn cờ (tái sử dụng cho cả bàn đấu chính và thẻ xem trước Giao diện) */
-export function BoardSurfaceSvg({
+/** Nền bàn cờ SVG được memo hóa hoàn toàn để không bao giờ re-render thừa */
+export const BoardSurfaceSvg = React.memo(function BoardSurfaceSvg({
   themeId,
   showRiverHanzi,
   idSuffix,
@@ -134,16 +132,13 @@ export function BoardSurfaceSvg({
         </clipPath>
       </defs>
 
-      {/* Nền mặt bàn cờ */}
       <rect x="0" y="0" width={SVG_W} height={SVG_H} rx="14" fill={theme.bg} />
 
-      {/* Vân gỗ sơn mài tự nhiên + mắt gỗ (Ảnh 2) */}
       {theme.hasWoodGrain && (
         <g clipPath={`url(#${grainClipId})`} opacity="0.72">
-          {/* Các thớ gỗ ngang uốn lượn tinh tế */}
           {Array.from({ length: 24 }, (_, i) => {
             const y = 18 + i * 35;
-            const wave = (i % 3 === 0 ? 10 : i % 3 === 1 ? -8 : 5);
+            const wave = i % 3 === 0 ? 10 : i % 3 === 1 ? -8 : 5;
             return (
               <path
                 key={`grain-${i}`}
@@ -155,7 +150,6 @@ export function BoardSurfaceSvg({
               />
             );
           })}
-          {/* Mắt gỗ mềm giống Ảnh 2 "Gỗ sơn mài" */}
           <g fill="none" stroke={theme.grainSecondary} opacity="0.45">
             <ellipse cx="105" cy="215" rx="64" ry="18" strokeWidth="2.2" />
             <ellipse cx="105" cy="215" rx="36" ry="9" strokeWidth="1.5" />
@@ -169,7 +163,6 @@ export function BoardSurfaceSvg({
         </g>
       )}
 
-      {/* Khung viền ngoài bao lưới (Gỗ sơn mài bo góc; Giấy dó viền đỏ son) */}
       <rect
         x={frameX}
         y={frameY}
@@ -181,7 +174,6 @@ export function BoardSurfaceSvg({
         strokeWidth={themeId === 'lacquerWood' ? 3 : 2.6}
       />
 
-      {/* 10 đường kẻ ngang */}
       {Array.from({ length: BOARD_ROWS }, (_, row) => (
         <line
           key={`row-${row}`}
@@ -194,7 +186,6 @@ export function BoardSurfaceSvg({
         />
       ))}
 
-      {/* 2 đường biên dọc suốt từ trên xuống dưới */}
       <line
         x1={coordX(0)}
         y1={coordY(0)}
@@ -212,7 +203,6 @@ export function BoardSurfaceSvg({
         strokeWidth={theme.lineWidth}
       />
 
-      {/* 7 đường dọc bên trong (ngắt quãng qua dải sông giữa hàng 4 và hàng 5) */}
       {Array.from({ length: BOARD_COLS - 2 }, (_, i) => {
         const col = i + 1;
         return (
@@ -237,7 +227,6 @@ export function BoardSurfaceSvg({
         );
       })}
 
-      {/* Đường chéo Cửu Cung trên & dưới */}
       <g stroke={theme.lineStroke} strokeWidth={theme.lineWidth}>
         <line x1={coordX(3)} y1={coordY(0)} x2={coordX(5)} y2={coordY(2)} />
         <line x1={coordX(5)} y1={coordY(0)} x2={coordX(3)} y2={coordY(2)} />
@@ -245,10 +234,8 @@ export function BoardSurfaceSvg({
         <line x1={coordX(5)} y1={coordY(7)} x2={coordX(3)} y2={coordY(9)} />
       </g>
 
-      {/* Dấu hoa thị chữ L tại vị trí Pháo & Tốt */}
       {MARKER_POINTS.map(([r, c]) => renderRegistrationMark(r, c, theme.markerStroke))}
 
-      {/* Dải sông: Chữ 楚河 漢界 HOẶC biểu tượng tối giản kiểu Ảnh 2 & 4 */}
       {showRiverHanzi ? (
         <g
           fill={theme.riverTextFill}
@@ -278,7 +265,6 @@ export function BoardSurfaceSvg({
         </g>
       ) : (
         <g opacity={themeId === 'lacquerWood' ? 0.58 : 0.82}>
-          {/* Biểu tượng chú Tượng tối giản + tên thương hiệu giữa sông (cảm hứng Ảnh 2 & 4) */}
           <g transform={`translate(${SVG_W / 2 - 96}, ${riverMidY - 19})`}>
             <path
               d="M15 4C8.5 4 4 9.5 4 16v14c0 2 1.5 3.5 3.5 3.5h5.5V26h3v7.5h15.5c2 0 3.5-1.5 3.5-3.5V16c0-6.5-5-12-12-12h-8zm-3 11a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7.5 1.5c3.5 0 6.5 2.5 6.5 6.2 0 2.1-1.3 3.8-3.2 4.3-.8.2-1.5-.4-1.5-1.2v-1.2c0-.6.4-1.1 1-1.3.7-.2 1.2-.8 1.2-1.5 0-1.6-1.3-2.8-3.1-2.8h-2.5v-2.5h1.6z"
@@ -301,9 +287,8 @@ export function BoardSurfaceSvg({
       )}
     </g>
   );
-}
+});
 
-/** Mũi tên gợi ý màu cam hổ phách (theo Ảnh 4) */
 function renderSuggestionArrow(
   fromIdx: number,
   toIdx: number,
@@ -324,7 +309,6 @@ function renderSuggestionArrow(
   const ux = dx / dist;
   const uy = dy / dist;
 
-  // Chừa khoảng đầu mũi tên dừng gọn gàng sát tâm ô đích
   const startOffset = 14;
   const headLen = 28;
   const headHalfW = 15;
@@ -354,12 +338,17 @@ function renderSuggestionArrow(
     <polygon
       points={points}
       fill="var(--color-arrow)"
-      opacity="0.86"
+      opacity="0.88"
       stroke="rgba(160, 72, 14, 0.35)"
       strokeWidth="1.2"
       strokeLinejoin="round"
     />
   );
+}
+
+interface PositionedPiece {
+  readonly piece: Piece;
+  readonly sqIdx: number;
 }
 
 export function Board({
@@ -373,47 +362,66 @@ export function Board({
   flipped,
   showRiverHanzi,
   lastRevealedSquare,
+  captureBurst,
+  zenMode = false,
   onSquareClick,
 }: BoardProps) {
   const uid = useId().replace(/:/g, '');
-  const legalSet = new Set(legalTargets);
+  const legalSet = useMemo(() => new Set(legalTargets), [legalTargets]);
   const lastMove: Move | null = state.lastMove;
 
-  // Số cột trên và dưới theo chuẩn Ảnh 4 (Đen: 1..9, Đỏ: 9..1; đảo khi xoay bàn)
+  // Thu thập danh sách quân cờ sắp xếp cố định theo piece.id -> React giữ nguyên node DOM để trượt GPU 60fps!
+  const activePieces = useMemo(() => {
+    const list: PositionedPiece[] = [];
+    for (let i = 0; i < state.board.length; i += 1) {
+      const piece = state.board[i];
+      if (piece) {
+        list.push({ piece, sqIdx: i });
+      }
+    }
+    list.sort((a, b) => (a.piece.id < b.piece.id ? -1 : 1));
+    return list;
+  }, [state.board]);
+
   const topNumbers = flipped
-    ? [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    ? [9, 8, 7, 6, 5, 4, 3, 2, 1]
     : [1, 2, 3, 4, 5, 6, 7, 8, 9];
   const bottomNumbers = flipped
-    ? [9, 8, 7, 6, 5, 4, 3, 2, 1]
+    ? [1, 2, 3, 4, 5, 6, 7, 8, 9]
     : [9, 8, 7, 6, 5, 4, 3, 2, 1];
-  const displayTop = flipped ? bottomNumbers : topNumbers;
-  const displayBottom = flipped ? topNumbers : bottomNumbers;
+
+  const pieceWPct = (PIECE_SIZE / SVG_W) * 100;
+  const pieceHPct = (PIECE_SIZE / SVG_H) * 100;
 
   return (
     <div
-      className="mx-auto w-full max-w-[min(100%,540px)] m3-large:max-w-[min(100%,580px,65vh)] m3-xlarge:max-w-[min(100%,640px,70vh)] select-none"
+      className={`mx-auto w-full select-none transition-[max-width] duration-300 ease-spring-default ${
+        zenMode
+          ? 'max-w-[min(100%,680px,73dvh)]'
+          : 'max-w-[min(100%,510px)] m3-expanded:max-w-[min(100%,520px,62dvh)] m3-large:max-w-[min(100%,560px,65dvh)] m3-xlarge:max-w-[min(100%,620px,68dvh)]'
+      }`}
       data-testid="xiangqi-board-container"
     >
-      {/* Thước tọa độ cạnh trên (1..9 giống Ảnh 4) */}
+      {/* Thước tọa độ cạnh trên */}
       <div
-        className="mb-1.5 grid grid-cols-9 text-center text-xs font-semibold tabular-nums text-on-surface-variant/80"
+        className="mb-1 grid grid-cols-9 text-center text-[11px] font-semibold tabular-nums text-on-surface-variant/80"
         style={{
           paddingLeft: `${((PAD_X - CELL / 2) / SVG_W) * 100}%`,
           paddingRight: `${((PAD_X - CELL / 2) / SVG_W) * 100}%`,
         }}
         aria-hidden="true"
       >
-        {displayTop.map((num, i) => (
+        {topNumbers.map((num, i) => (
           <span key={`top-${i}`}>{num}</span>
         ))}
       </div>
 
-      {/* Khung bàn cờ chính bo góc M3 Expressive */}
+      {/* Khung bàn cờ chính */}
       <div
         className="relative w-full overflow-hidden rounded-[20px] shadow-m3-toolbar ring-1 ring-outline-variant/60"
         style={{ aspectRatio: `${SVG_W} / ${SVG_H}` }}
       >
-        {/* Lớp 1: Mặt bàn cờ SVG (Gỗ sơn mài / Giấy dó / Gỗ truyền thống) + Hào quang nước đi cuối */}
+        {/* Lớp 1: Mặt bàn cờ SVG + Hào quang nước đi cuối */}
         <svg
           viewBox={`0 0 ${SVG_W} ${SVG_H}`}
           className="block h-full w-full"
@@ -425,7 +433,6 @@ export function Board({
             idSuffix={uid}
           />
 
-          {/* Hào quang tròn vàng kem cho ô xuất phát và ô đích của nước vừa đi (Ảnh 4) */}
           {lastMove && (
             <g>
               {[lastMove.from, lastMove.to].map((sqIdx, i) => {
@@ -445,24 +452,76 @@ export function Board({
           )}
         </svg>
 
-        {/* Lớp 2: Lưới tương tác 90 giao điểm (quân cờ + chấm gợi ý nước hợp lệ) */}
-        <div className="pointer-events-none absolute inset-0">
+        {/* Lớp 2: LỚP QUÂN CỜ BỀN VỮNG (key={piece.id}) — Trượt GPU translate3d 60fps & Lật 3D 2 mặt */}
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          {activePieces.map(({ piece, sqIdx }) => {
+            const { vRow, vCol } = toVisualCoords(sqIdx, flipped);
+            const txPct = ((coordX(vCol) - PIECE_SIZE / 2) / PIECE_SIZE) * 100;
+            const tyPct = ((coordY(vRow) - PIECE_SIZE / 2) / PIECE_SIZE) * 100;
+
+            const isSelected = selectedSquare === sqIdx;
+            const isInCheck = checkedKingSquare === sqIdx;
+            const justRevealed = lastRevealedSquare === sqIdx;
+            const isLastMoved = lastMove?.to === sqIdx;
+
+            return (
+              <div
+                key={piece.id}
+                style={{
+                  width: `${pieceWPct}%`,
+                  height: `${pieceHPct}%`,
+                  transform: `translate3d(${txPct}%, ${tyPct}%, 0)`,
+                  zIndex: isSelected ? 30 : isLastMoved ? 24 : 15,
+                  transition: 'transform 320ms var(--motion-spring-glide)',
+                }}
+                className="absolute left-0 top-0 will-change-transform"
+              >
+                <FlippingPiece
+                  color={piece.color}
+                  pieceType={piece.actualType}
+                  isRevealed={piece.isRevealed}
+                  themeId={pieceTheme}
+                  isSelected={isSelected}
+                  isInCheck={isInCheck}
+                  justRevealed={justRevealed}
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Lớp 3: Sóng xung kích ăn quân (Capture Shockwave Burst) */}
+        {captureBurst && (() => {
+          const { vRow, vCol } = toVisualCoords(captureBurst.square, flipped);
+          const leftPct = (coordX(vCol) / SVG_W) * 100;
+          const topPct = (coordY(vRow) / SVG_H) * 100;
+          return (
+            <span
+              key={`burst-${captureBurst.seq}`}
+              aria-hidden="true"
+              style={{
+                left: `${leftPct}%`,
+                top: `${topPct}%`,
+                width: `${pieceWPct}%`,
+                height: `${pieceHPct}%`,
+              }}
+              className="pointer-events-none absolute z-30 rounded-full border-[4px] border-primary animate-capture-burst"
+            />
+          );
+        })()}
+
+        {/* Lớp 4: 90 giao điểm tương tác & chấm gợi ý nước đi hợp lệ bung theo spring */}
+        <div className="pointer-events-none absolute inset-0 z-40">
           {Array.from({ length: BOARD_ROWS }, (_, vRow) =>
             Array.from({ length: BOARD_COLS }, (_, vCol) => {
               const row = flipped ? BOARD_ROWS - 1 - vRow : vRow;
               const col = flipped ? BOARD_COLS - 1 - vCol : vCol;
               const sqIdx = toIndex(row, col);
               const piece = state.board[sqIdx] ?? null;
-              const isSelected = selectedSquare === sqIdx;
               const isLegalTarget = legalSet.has(sqIdx);
-              const isInCheck = checkedKingSquare === sqIdx;
-              const justRevealed = lastRevealedSquare === sqIdx;
 
               const leftPct = (coordX(vCol) / SVG_W) * 100;
               const topPct = (coordY(vRow) / SVG_H) * 100;
-              const sizeWPct = ((CELL * 0.94) / SVG_W) * 100;
-              const sizeHPct = ((CELL * 0.94) / SVG_H) * 100;
-
               const ucci = indexToUcci(sqIdx);
               const pieceLabel = piece
                 ? piece.isRevealed
@@ -481,46 +540,22 @@ export function Board({
                   style={{
                     left: `${leftPct}%`,
                     top: `${topPct}%`,
-                    width: `${sizeWPct}%`,
-                    height: `${sizeHPct}%`,
+                    width: `${pieceWPct}%`,
+                    height: `${pieceHPct}%`,
                     transform: 'translate(-50%, -50%)',
                   }}
-                  className="pointer-events-auto absolute flex items-center justify-center rounded-full transition-transform duration-200 ease-spring-fast focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary"
+                  className="pointer-events-auto absolute flex cursor-pointer items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary"
                 >
-                  {/* Quân cờ */}
-                  {piece && (
-                    <PieceSvg
-                      color={piece.color}
-                      pieceType={piece.actualType}
-                      isRevealed={piece.isRevealed}
-                      themeId={pieceTheme}
-                      isSelected={isSelected}
-                      isInCheck={isInCheck}
-                      justRevealed={justRevealed}
-                      className="h-full w-full"
-                    />
-                  )}
-
-                  {/* Vòng highlight quân đang chọn */}
-                  {isSelected && (
-                    <span
-                      className="pointer-events-none absolute inset-[-2px] rounded-full ring-[3px] ring-tertiary"
-                      aria-hidden="true"
-                    />
-                  )}
-
-                  {/* Chấm xanh gợi ý ô trống hợp lệ */}
                   {isLegalTarget && !piece && (
                     <span
-                      className="pointer-events-none h-[30%] w-[30%] rounded-full bg-hint/90 shadow-sm ring-2 ring-white/85 transition-transform duration-200 ease-spring-fast hover:scale-125"
+                      className="pointer-events-none h-[30%] w-[30%] rounded-full bg-hint/90 shadow-sm ring-2 ring-white/85 animate-legal-dot-pop"
                       aria-hidden="true"
                     />
                   )}
 
-                  {/* Vòng ăn quân hợp lệ khi ô đích có quân địch */}
                   {isLegalTarget && piece && (
                     <span
-                      className="pointer-events-none absolute inset-[-3px] rounded-full bg-hint/15 ring-[3.5px] ring-hint"
+                      className="pointer-events-none absolute inset-[-3px] rounded-full bg-hint/15 ring-[3.5px] ring-hint animate-legal-dot-pop"
                       aria-hidden="true"
                     />
                   )}
@@ -530,11 +565,11 @@ export function Board({
           )}
         </div>
 
-        {/* Lớp 3: Mũi tên gợi ý màu cam nằm trên cùng (Ảnh 4) */}
+        {/* Lớp 5: Mũi tên gợi ý màu cam (Ảnh 4) */}
         {hintMove && (
           <svg
             viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-            className="pointer-events-none absolute inset-0 h-full w-full animate-expressive-pop"
+            className="pointer-events-none absolute inset-0 z-50 h-full w-full animate-expressive-pop"
             aria-hidden="true"
           >
             {renderSuggestionArrow(hintMove.from, hintMove.to, flipped)}
@@ -542,16 +577,16 @@ export function Board({
         )}
       </div>
 
-      {/* Thước tọa độ cạnh dưới (9..1 giống Ảnh 4) */}
+      {/* Thước tọa độ cạnh dưới */}
       <div
-        className="mt-1.5 grid grid-cols-9 text-center text-xs font-semibold tabular-nums text-on-surface-variant/80"
+        className="mt-1 grid grid-cols-9 text-center text-[11px] font-semibold tabular-nums text-on-surface-variant/80"
         style={{
           paddingLeft: `${((PAD_X - CELL / 2) / SVG_W) * 100}%`,
           paddingRight: `${((PAD_X - CELL / 2) / SVG_W) * 100}%`,
         }}
         aria-hidden="true"
       >
-        {displayBottom.map((num, i) => (
+        {bottomNumbers.map((num, i) => (
           <span key={`bot-${i}`}>{num}</span>
         ))}
       </div>

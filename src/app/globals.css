@@ -5,10 +5,9 @@
 /*
  * Material 3 Expressive Token System — CoTuongUp-Fun
  * Gốc màu ấm lấy cảm hứng từ sơn mài đỏ đất (#D96B4B), ngọc bích (#2C4B38) và vàng đồng (#C9A227)
- * Kết hợp 5 cấp độ Surface Container và chuẩn Motion Spring Physics của Google Material 3 Expressive.
+ * Kết hợp 5 cấp độ Surface Container và chuẩn Motion Spring Physics GPU-composited.
  */
 :root {
-  /* Expressive Vibrant Roles (Light — Giấy Dó ấm áp) */
   --color-primary: #b93822;
   --color-primary-deep: #982614;
   --color-on-primary: #ffffff;
@@ -29,7 +28,6 @@
   --color-arrow: #f2963e;
   --color-last-move-halo: #ebd68c;
 
-  /* 5 cấp độ Surface Container (Light) */
   --color-surface: #fcf7ef;
   --color-surface-alt: #f2eadc;
   --color-surface-container-lowest: #ffffff;
@@ -45,7 +43,6 @@
   --color-outline-variant: #d9cbb6;
   --color-border: #d9cbb6;
 
-  /* Semantic Indicators */
   --color-hint: #2e7d32;
   --color-check: #dc362e;
   --color-success: #2e7d32;
@@ -54,14 +51,14 @@
   --color-error-container: #ffdad6;
   --color-on-error-container: #410002;
 
-  /* Material 3 Expressive Motion Curves (Spring cho spatial, smooth cho color/opacity) */
+  /* Material 3 Expressive Motion Curves */
   --motion-spring-spatial-fast: cubic-bezier(0.34, 1.48, 0.64, 1);
-  --motion-spring-spatial-default: cubic-bezier(0.22, 1.24, 0.36, 1);
+  --motion-spring-spatial-default: cubic-bezier(0.22, 1.22, 0.36, 1);
+  --motion-spring-glide: cubic-bezier(0.2, 1.08, 0.32, 1);
   --motion-effects: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .dark {
-  /* Expressive Vibrant Roles (Dark — Studio tối tôn bàn cờ như 4 ảnh mẫu) */
   --color-primary: #ff8a6b;
   --color-primary-deep: #d96b4b;
   --color-on-primary: #4e1002;
@@ -80,7 +77,6 @@
 
   --color-accent: #f2c04b;
 
-  /* 5 cấp độ Surface Container (Dark Studio Warm Charcoal) */
   --color-surface: #141210;
   --color-surface-alt: #211d1a;
   --color-surface-container-lowest: #0e0c0a;
@@ -106,38 +102,124 @@ body {
   background-color: var(--color-surface);
   color: var(--color-on-surface);
   min-height: 100%;
+  transition:
+    background-color 220ms var(--motion-effects),
+    color 220ms var(--motion-effects);
 }
 
-/* M3 Expressive: Hiệu ứng lật quân úp 3D với độ nảy spring tự nhiên */
-@keyframes pieceFlipReveal {
+/* === MATERIAL 3 INK RIPPLE (GPU-composited transform + opacity) === */
+@keyframes m3RippleExpand {
   0% {
-    transform: perspective(460px) rotateY(92deg) scale(1.14);
-    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.38;
   }
-  58% {
-    transform: perspective(460px) rotateY(-14deg) scale(1.07);
-    opacity: 1;
+  70% {
+    opacity: 0.16;
   }
   100% {
-    transform: perspective(460px) rotateY(0deg) scale(1);
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+.m3-ripple-wave {
+  position: absolute;
+  border-radius: 9999px;
+  background-color: currentColor;
+  pointer-events: none;
+  animation: m3RippleExpand 520ms var(--motion-effects) forwards;
+}
+
+/* === 3D TWO-SIDED PIECE FLIP (Quân úp lật mặt thật sự) === */
+.piece-3d-scene {
+  perspective: 620px;
+}
+
+.piece-3d-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 520ms var(--motion-spring-spatial-default);
+}
+
+.piece-3d-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.piece-3d-back {
+  transform: rotateY(180deg);
+}
+
+/* Vầng sáng vàng tỏa nhẹ ngay khi quân úp vừa lật */
+@keyframes revealShimmer {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+.animate-reveal-shimmer {
+  animation: revealShimmer 580ms var(--motion-effects) forwards;
+}
+
+/* Sóng xung kích tại ô ăn quân */
+@keyframes captureBurstRing {
+  0% {
+    transform: translate(-50%, -50%) scale(0.45);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.6);
+    opacity: 0;
+  }
+}
+
+.animate-capture-burst {
+  animation: captureBurstRing 460ms var(--motion-effects) forwards;
+}
+
+/* Chấm xanh nước đi hợp lệ bung theo spring */
+@keyframes legalDotPop {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
     opacity: 1;
   }
 }
 
-/* M3 Expressive: Shape-morphing loader xoay mượt */
+.animate-legal-dot-pop {
+  animation: legalDotPop 240ms var(--motion-spring-spatial-fast) forwards;
+}
+
+/* M3 Expressive Shape-morphing loader */
 @keyframes expressiveSpinMorph {
   0% {
     transform: rotate(0deg) scale(1);
   }
   50% {
-    transform: rotate(180deg) scale(0.9);
+    transform: rotate(180deg) scale(0.88);
   }
   100% {
     transform: rotate(360deg) scale(1);
   }
 }
 
-/* M3 Expressive: Pop-in theo spring cho dialog, toast và mũi tên gợi ý */
+.animate-expressive-spin {
+  animation: expressiveSpinMorph 1.6s var(--motion-spring-spatial-default) infinite;
+}
+
+/* Pop-in / Pop-out cho dialog, menu, badge, tin nhắn */
 @keyframes expressivePopIn {
   0% {
     opacity: 0;
@@ -149,48 +231,139 @@ body {
   }
 }
 
+@keyframes expressivePopOut {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.94) translateY(6px);
+  }
+}
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes backdropFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes drawerSlideOut {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    transform: translate3d(0, 28px, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes paneHighlightPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(244, 196, 89, 0.75);
+  }
+  45% {
+    box-shadow: 0 0 0 4px rgba(244, 196, 89, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(244, 196, 89, 0);
+  }
+}
+
 @keyframes checkPulse {
   0%,
   100% {
     box-shadow: 0 0 0 3px rgba(220, 54, 46, 0.9), 0 0 16px rgba(220, 54, 46, 0.55);
   }
   50% {
-    box-shadow: 0 0 0 7px rgba(220, 54, 46, 0.3), 0 0 26px rgba(220, 54, 46, 0.85);
+    box-shadow: 0 0 0 7px rgba(220, 54, 46, 0.28), 0 0 26px rgba(220, 54, 46, 0.85);
   }
 }
 
-.animate-piece-flip {
-  animation: pieceFlipReveal 460ms var(--motion-spring-spatial-default) forwards;
-}
-
-.animate-expressive-spin {
-  animation: expressiveSpinMorph 1.8s var(--motion-spring-spatial-default) infinite;
-}
-
 .animate-expressive-pop {
-  animation: expressivePopIn 320ms var(--motion-spring-spatial-default) forwards;
+  animation: expressivePopIn 280ms var(--motion-spring-spatial-default) forwards;
+}
+
+.animate-expressive-pop-out {
+  animation: expressivePopOut 190ms var(--motion-effects) forwards;
+}
+
+.animate-backdrop-in {
+  animation: backdropFadeIn 220ms var(--motion-effects) forwards;
+}
+
+.animate-backdrop-out {
+  animation: backdropFadeOut 190ms var(--motion-effects) forwards;
+}
+
+.animate-drawer-in {
+  animation: drawerSlideIn 320ms var(--motion-spring-glide) forwards;
+}
+
+.animate-drawer-out {
+  animation: drawerSlideOut 220ms var(--motion-effects) forwards;
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 300ms var(--motion-spring-spatial-default) forwards;
+}
+
+.animate-pane-pulse {
+  animation: paneHighlightPulse 750ms var(--motion-effects);
 }
 
 .animate-check-pulse {
   animation: checkPulse 1.2s ease-in-out infinite;
 }
 
-/* Tương tác nút kiểu M3 Expressive: thay đổi hình khối (shape morph) nhẹ khi nhấn */
+/* M3 Expressive interactive morph */
 .m3-press-morph {
+  position: relative;
+  overflow: hidden;
   transition:
-    transform 240ms var(--motion-spring-spatial-fast),
-    border-radius 240ms var(--motion-spring-spatial-fast),
+    transform 220ms var(--motion-spring-spatial-fast),
+    border-radius 220ms var(--motion-spring-spatial-fast),
     background-color 180ms var(--motion-effects),
     color 180ms var(--motion-effects),
-    box-shadow 200ms var(--motion-effects);
+    box-shadow 180ms var(--motion-effects);
 }
 
 .m3-press-morph:active:not(:disabled) {
   transform: scale(0.96);
-  border-radius: 12px;
 }
 
-/* Thanh cuộn tinh tế cho các pane màn hình lớn */
+/* Thanh cuộn tinh tế cho các pane 100dvh */
 .m3-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -204,13 +377,24 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-piece-flip,
-  .animate-expressive-spin,
-  .animate-expressive-pop,
-  .animate-check-pulse {
-    animation: none;
-  }
+  .piece-3d-card,
   .m3-press-morph {
     transition: none;
+  }
+  .animate-expressive-spin,
+  .animate-expressive-pop,
+  .animate-expressive-pop-out,
+  .animate-backdrop-in,
+  .animate-backdrop-out,
+  .animate-drawer-in,
+  .animate-drawer-out,
+  .animate-sheet-up,
+  .animate-legal-dot-pop,
+  .animate-capture-burst,
+  .animate-reveal-shimmer,
+  .animate-pane-pulse,
+  .animate-check-pulse,
+  .m3-ripple-wave {
+    animation: none;
   }
 }

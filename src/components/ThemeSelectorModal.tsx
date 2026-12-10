@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Color, PieceType } from '@/engine';
 import { VI } from '@/i18n/vi';
 import {
@@ -12,7 +12,9 @@ import {
 } from '@/styles/themes';
 import { BoardSurfaceSvg } from './Board';
 import { AppIcon, ScallopedCookieBadge } from './ExpressiveShapes';
+import { M3Button, useM3Ripple } from './M3Button';
 import { PieceSvg } from './Piece';
+import { M3Switch } from './SegmentedPillGroup';
 
 export interface ThemeSelectorModalProps {
   readonly open: boolean;
@@ -25,7 +27,6 @@ export interface ThemeSelectorModalProps {
   readonly onClose: () => void;
 }
 
-/** 6 quân mẫu y hệt lưới xem trước trong Ảnh 1, 3 và 5: 相 車 炮 / 馬 帥 卒 */
 const PREVIEW_PIECES: readonly {
   readonly color: Color;
   readonly type: PieceType;
@@ -39,6 +40,36 @@ const PREVIEW_PIECES: readonly {
   { color: 'black', type: 'P', revealed: true },
 ];
 
+function ThemeCardButton({
+  active,
+  testId,
+  onClick,
+  children,
+}: {
+  readonly active: boolean;
+  readonly testId: string;
+  readonly onClick: () => void;
+  readonly children: React.ReactNode;
+}) {
+  const { triggerRipple, rippleLayer } = useM3Ripple();
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      onPointerDown={triggerRipple}
+      onClick={onClick}
+      className={`m3-press-morph group flex flex-col p-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary ${
+        active
+          ? 'rounded-[26px] bg-primary-container/35 ring-2 ring-primary'
+          : 'rounded-[20px] bg-surface-container hover:bg-surface-container-highest'
+      }`}
+    >
+      {rippleLayer}
+      <div className="relative z-10 flex w-full flex-col">{children}</div>
+    </button>
+  );
+}
+
 export function ThemeSelectorModal({
   open,
   boardTheme,
@@ -49,18 +80,45 @@ export function ThemeSelectorModal({
   onToggleRiverHanzi,
   onClose,
 }: ThemeSelectorModalProps) {
-  if (!open) return null;
+  const [rendered, setRendered] = useState(open);
+
+  useEffect(() => {
+    if (open) {
+      setRendered(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setRendered(false), 190);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  if (!rendered) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md m3-medium:p-6"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md m3-medium:p-6 ${
+        open ? 'animate-backdrop-in' : 'animate-backdrop-out pointer-events-none'
+      }`}
+      onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="theme-modal-title"
       data-testid="theme-modal"
     >
-      <div className="m3-scroll max-h-[90vh] w-full max-w-4xl animate-expressive-pop overflow-y-auto rounded-[28px] bg-surface-container-high p-5 shadow-m3-toolbar m3-medium:p-7">
-        {/* Header theo M3 Expressive Editorial Typography */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`m3-scroll max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[28px] bg-surface-container-high p-5 shadow-m3-toolbar m3-medium:p-7 ${
+          open ? 'animate-expressive-pop' : 'animate-expressive-pop-out'
+        }`}
+      >
         <div className="mb-6 flex items-start justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <ScallopedCookieBadge
@@ -82,17 +140,16 @@ export function ThemeSelectorModal({
             </div>
           </div>
 
-          <button
-            type="button"
+          <M3Button
+            variant="surface"
             onClick={onClose}
-            className="m3-press-morph inline-flex items-center gap-1.5 rounded-full bg-surface-container-highest px-4 py-2 text-xs font-bold text-on-surface hover:bg-secondary-container hover:text-on-secondary-container focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary"
+            className="gap-1.5 rounded-full bg-surface-container-highest px-4 py-2 text-xs font-bold"
           >
             <AppIcon name="close" className="h-4 w-4" />
             {VI.themes.close}
-          </button>
+          </M3Button>
         </div>
 
-        {/* Mục 1: Bộ quân cờ — thẻ xem trước 2x3 + shape morphing khi chọn */}
         <section className="mb-7">
           <h3 className="mb-3.5 text-xs font-bold uppercase tracking-widest text-on-surface-variant">
             {VI.themes.pieceSection}
@@ -102,16 +159,11 @@ export function ThemeSelectorModal({
               const info = VI.themes.pieces[id];
               const active = pieceTheme === id;
               return (
-                <button
+                <ThemeCardButton
                   key={id}
-                  type="button"
-                  data-testid={`piece-theme-${id}`}
+                  active={active}
+                  testId={`piece-theme-${id}`}
                   onClick={() => onSelectPieceTheme(id)}
-                  className={`m3-press-morph group flex flex-col p-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary ${
-                    active
-                      ? 'rounded-[26px] bg-primary-container/35 ring-2 ring-primary'
-                      : 'rounded-[20px] bg-surface-container hover:bg-surface-container-highest'
-                  }`}
                 >
                   <div className="mb-2.5 flex items-center justify-between gap-2">
                     <span className="font-display text-base font-bold text-on-surface">
@@ -125,7 +177,6 @@ export function ThemeSelectorModal({
                     )}
                   </div>
 
-                  {/* Thẻ xem trước 2x3 trên nền lưới giấy kem y hệt Ảnh 1 & 5 */}
                   <div
                     className="relative overflow-hidden rounded-[18px] p-3"
                     style={{ backgroundColor: BOARD_THEMES.classicPaper.bg }}
@@ -160,7 +211,6 @@ export function ThemeSelectorModal({
                     </div>
                   </div>
 
-                  {/* Mặt sau quân úp + mô tả */}
                   <div className="mt-3 flex items-center justify-between gap-3">
                     <p className="text-xs leading-relaxed text-on-surface-variant">
                       {info.description}
@@ -189,43 +239,35 @@ export function ThemeSelectorModal({
                       </div>
                     </div>
                   </div>
-                </button>
+                </ThemeCardButton>
               );
             })}
           </div>
         </section>
 
-        {/* Mục 2: Bàn cờ — thẻ xem trước theo phong cách Ảnh 2 */}
         <section>
-          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">
               {VI.themes.boardSection}
             </h3>
-            <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-full bg-surface-container px-3.5 py-1.5 text-xs font-semibold text-on-surface">
-              <input
-                type="checkbox"
+            <div className="w-60">
+              <M3Switch
                 checked={showRiverHanzi}
                 onChange={onToggleRiverHanzi}
-                className="h-4 w-4 rounded accent-primary"
+                label={VI.controls.showRiverText}
               />
-              {VI.controls.showRiverText}
-            </label>
+            </div>
           </div>
           <div className="grid grid-cols-1 gap-4 m3-medium:grid-cols-3">
             {BOARD_THEME_ORDER.map((id) => {
               const info = VI.themes.boards[id];
               const active = boardTheme === id;
               return (
-                <button
+                <ThemeCardButton
                   key={id}
-                  type="button"
-                  data-testid={`board-theme-${id}`}
+                  active={active}
+                  testId={`board-theme-${id}`}
                   onClick={() => onSelectBoardTheme(id)}
-                  className={`m3-press-morph flex flex-col p-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary ${
-                    active
-                      ? 'rounded-[26px] bg-primary-container/35 ring-2 ring-primary'
-                      : 'rounded-[20px] bg-surface-container hover:bg-surface-container-highest'
-                  }`}
                 >
                   <div className="mb-2.5 flex items-center justify-between gap-1">
                     <span className="font-display text-sm font-bold text-on-surface">
@@ -249,7 +291,7 @@ export function ThemeSelectorModal({
                   <p className="mt-2.5 text-xs leading-relaxed text-on-surface-variant">
                     {info.description}
                   </p>
-                </button>
+                </ThemeCardButton>
               );
             })}
           </div>

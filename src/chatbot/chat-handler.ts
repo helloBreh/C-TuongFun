@@ -4,6 +4,7 @@ import {
   streamChatCompletion,
   type ClaudeStreamClient,
 } from './claude-service';
+import { buildLocalAssistantReply } from './local-fallback';
 import { defaultChatRateLimiter, type SlidingWindowRateLimiter } from './rate-limit';
 import { VI } from '@/i18n/vi';
 
@@ -70,9 +71,19 @@ export async function handleChatPost(
         : null;
 
   if (!client) {
-    const noticeStream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(encodeSseEvent({ type: 'text', text: VI.chat.missingKeyNotice }));
+    const localReply = buildLocalAssistantReply(parsed.data);
+    const localStream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        if (localReply.toolUsed) {
+          controller.enqueue(encodeSseEvent({ type: 'tool', name: localReply.toolUsed }));
+        }
+        // Tách thành từng cụm nhỏ để giao diện hiện chữ mượt kiểu streaming
+        const words = localReply.text.match(/\S+\s*/g) ?? [localReply.text];
+        const chunkSize = 4;
+        for (let i = 0; i < words.length; i += chunkSize) {
+          const slice = words.slice(i, i + chunkSize).join('');
+          controller.enqueue(encodeSseEvent({ type: 'text', text: slice }));
+        }
         controller.enqueue(
           encodeSseEvent({
             type: 'done',
@@ -88,7 +99,7 @@ export async function handleChatPost(
       },
     });
 
-    return new Response(noticeStream, {
+    return new Response(localStream, {
       status: 200,
       headers: {
         'Content-Type': 'text/event-stream; charset=utf-8',

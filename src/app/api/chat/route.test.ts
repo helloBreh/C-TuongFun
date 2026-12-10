@@ -5,7 +5,6 @@ import {
   handleChatPost,
   type ClaudeStreamClient,
 } from '@/chatbot';
-import { VI } from '@/i18n/vi';
 
 type StreamEvent = Anthropic.Messages.RawMessageStreamEvent;
 
@@ -52,16 +51,17 @@ describe('POST /api/chat route handler', () => {
     expect(res.status).toBe(400);
   });
 
-  it('trả thông báo hướng dẫn cấu hình key khi chưa đặt ANTHROPIC_API_KEY', async () => {
+  it('tự động dùng trợ lý cục bộ thông minh kèm ghi chú ANTHROPIC_API_KEY khi chưa có key', async () => {
     const limiter = new SlidingWindowRateLimiter(10, 60_000);
     const res = await handleChatPost(
-      makeRequest({ messages: [{ role: 'user', content: 'Xin chào' }] }),
+      makeRequest({ messages: [{ role: 'user', content: 'Luật Cờ Tướng Úp khác gì Cờ Thường?' }] }),
       { rateLimiter: limiter, getClient: () => null },
     );
 
     expect(res.status).toBe(200);
     const text = await res.text();
-    expect(text).toContain(VI.chat.missingKeyNotice);
+    expect(text).toContain('ANTHROPIC_API_KEY');
+    expect(text).toContain('15 quân');
   });
 
   it('stream SSE chuẩn xác từ mock Claude client', async () => {

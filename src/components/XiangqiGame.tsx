@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { getBestMove, suggestTopMoves, type AiDifficulty } from '@/ai';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { requestAiBestMove, requestAiSuggestions } from '@/ai/ai-client';
+import type { AiDifficulty } from '@/ai';
 import {
   PIECE_HANZI,
   PIECE_NAME_VI,
@@ -19,6 +20,7 @@ import {
   type Move,
 } from '@/engine';
 import { VI } from '@/i18n/vi';
+import { playSound } from '@/lib/sound';
 import type { BoardThemeId, PieceThemeId } from '@/styles/themes';
 import { AdaptiveNavigation, type ActiveDestination } from './AdaptiveNavigation';
 import { Board } from './Board';
@@ -26,16 +28,14 @@ import { CapturedTray } from './CapturedTray';
 import { ChatPanel } from './ChatPanel';
 import { AppIcon, ExpressiveLoader, ScallopedCookieBadge } from './ExpressiveShapes';
 import { HiddenPoolTracker } from './HiddenPoolTracker';
+import { M3Button } from './M3Button';
 import { MoveHistory } from './MoveHistory';
 import { RulesModal } from './RulesModal';
+import { M3Switch, SegmentedPillGroup } from './SegmentedPillGroup';
 import { ThemeSelectorModal } from './ThemeSelectorModal';
 
 type PlayMode = 'ai' | 'local';
-
-interface GameSnapshot {
-  readonly state: GameState;
-  readonly moves: readonly Move[];
-}
+type SupportingTab = 'match' | 'assistant';
 
 function createInitialByVariant(variant: GameVariant): GameState {
   return variant === 'mystery'
@@ -48,9 +48,16 @@ export function XiangqiGame() {
   const [playMode, setPlayMode] = useState<PlayMode>('ai');
   const [difficulty, setDifficulty] = useState<AiDifficulty>('medium');
 
-  const [state, setState] = useState<GameState>(() => createInitialByVariant('mystery'));
-  const [history, setHistory] = useState<GameSnapshot[]>([]);
-  const [moves, setMoves] = useState<Move[]>([]);
+  // Lưu đầy đủ chuỗi trạng thái [state0, state1, ...] để hỗ trợ cả Đi lại lẫn Xem lại (Replay) mượt mà
+  const [snapshots, setSnapshots] = useState<readonly GameState[]>(() => [
+    createInitialByVariant('mystery'),
+  ]);
+  const [moves, setMoves] = useState<readonly Move[]>([]);
+  const [viewingStep, setViewingStep] = useState<number | null>(null);
+
+  const liveState = snapshots[snapshots.length - 1]!;
+  const isReplaying = viewingStep !== null && viewingStep < moves.length;
+  const displayedState = isReplaying ? (snapshots[viewingStep] ?? liveState) : liveState;
 
   const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
   const [hintMove, setHintMove] = useState<{
@@ -59,64 +66,92 @@ export function XiangqiGame() {
     readonly ucci: string;
     readonly score: number;
   } | null>(null);
+  const [hintLoading, setHintLoading] = useState(false);
   const [lastRevealedSquare, setLastRevealedSquare] = useState<number | null>(null);
+  const [captureBurst, setCaptureBurst] = useState<{
+    readonly square: number;
+    readonly seq: number;
+  } | null>(null);
   const [revealToast, setRevealToast] = useState<string | null>(null);
   const [aiThinking, setAiThinking] = useState(false);
 
-  // Giao diện mặc định khớp 4 ảnh mẫu: Gỗ sơn mài (Ảnh 2) + Quân Hồi văn Cổ điển (Ảnh 1 & 3) + Studio tối (Ảnh 4)
+  // Tùy chọn giao diện & âm thanh
   const [boardTheme, setBoardTheme] = useState<BoardThemeId>('lacquerWood');
   const [pieceTheme, setPieceTheme] = useState<PieceThemeId>('classicChinese');
   const [flipped, setFlipped] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const [showRiverHanzi, setShowRiverHanzi] = useState(false);
   const [revealCapturedHidden, setRevealCapturedHidden] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
 
-  // Trạng thái bố cục thích ứng chuẩn Google Material 3 Large Screen
-  const [activeDestination, setActiveDestination] = useState<ActiveDestination>('play');
-  const [railExpanded, setRailExpanded] = useState(false);
+  // Điều hướng thích ứng & các modal/drawer
+  const [mobileDestination, setMobileDestination] = useState<ActiveDestination>('play');
+  const [supportingTab, setSupportingTab] = useState<SupportingTab>('match');
+  const [zenMode, setZenMode] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [splitMenuOpen, setSplitMenuOpen] = useState(false);
   const [themeModalOpen, setThemeModalOpen] = useState(false);
   const [rulesModalOpen, setRulesModalOpen] = useState(false);
+  const [dismissedVictory, setDismissedVictory] = useState(false);
+  const [chatFocusSignal, setChatFocusSignal] = useState(0);
+  const [pulsedPane, setPulsedPane] = useState<SupportingTab | null>(null);
 
-  // Tự động mở rộng Navigation Rail trên màn hình Extra-Large (>= 1600px) theo chuẩn Google M3
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1600px)');
-    const sync = () => setRailExpanded(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
+  const aiReqIdRef = useRef(0);
+  const hintReqIdRef = useRef(0);
+  const burstSeqRef = useRef(0);
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Đồng bộ chế độ sáng/tối trên <html>
   useEffect(() => {
     const root = document.documentElement;
-    if (isDark) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    if (isDark) root.classList.add('dark');
+    else root.classList.remove('dark');
   }, [isDark]);
 
-  const status = useMemo(() => getGameStatus(state), [state]);
-  const winner = useMemo(() => getWinner(state, status), [state, status]);
+  // Tự đóng Split Button menu khi bấm ra ngoài hoặc nhấn Escape
+  useEffect(() => {
+    if (!splitMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (
+        splitContainerRef.current &&
+        !splitContainerRef.current.contains(e.target as Node)
+      ) {
+        setSplitMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSplitMenuOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [splitMenuOpen]);
+
+  const status = useMemo(() => getGameStatus(displayedState), [displayedState]);
+  const liveStatus = useMemo(() => getGameStatus(liveState), [liveState]);
+  const winner = useMemo(() => getWinner(liveState, liveStatus), [liveState, liveStatus]);
+
   const isGameOver =
-    status === 'checkmate' ||
-    status === 'stalemate' ||
-    status === 'draw_sixty_move' ||
-    status === 'draw_repetition';
+    liveStatus === 'checkmate' ||
+    liveStatus === 'stalemate' ||
+    liveStatus === 'draw_sixty_move' ||
+    liveStatus === 'draw_repetition';
 
   const checkedKingSquare = useMemo(() => {
-    if (isKingInCheck(state.board, state.turn, state.variant)) {
-      const idx = findKingIndex(state.board, state.turn);
+    if (isKingInCheck(displayedState.board, displayedState.turn, displayedState.variant)) {
+      const idx = findKingIndex(displayedState.board, displayedState.turn);
       return idx >= 0 ? idx : null;
     }
     return null;
-  }, [state]);
+  }, [displayedState]);
 
   const legalMovesForSelected = useMemo(() => {
-    if (selectedSquare === null || isGameOver) return [];
-    return getLegalMoves(state, selectedSquare);
-  }, [state, selectedSquare, isGameOver]);
+    if (selectedSquare === null || isGameOver || isReplaying) return [];
+    return getLegalMoves(liveState, selectedSquare);
+  }, [liveState, selectedSquare, isGameOver, isReplaying]);
 
   const legalTargetIndices = useMemo(
     () => legalMovesForSelected.map((m) => m.to),
@@ -124,26 +159,34 @@ export function XiangqiGame() {
   );
 
   const selectedPiece =
-    selectedSquare !== null ? (state.board[selectedSquare] ?? null) : null;
+    selectedSquare !== null ? (displayedState.board[selectedSquare] ?? null) : null;
 
   const redHiddenRemaining = useMemo(
-    () => state.board.filter((p) => p && p.color === 'red' && !p.isRevealed).length,
-    [state.board],
+    () => displayedState.board.filter((p) => p && p.color === 'red' && !p.isRevealed).length,
+    [displayedState.board],
   );
 
   const blackHiddenRemaining = useMemo(
-    () => state.board.filter((p) => p && p.color === 'black' && !p.isRevealed).length,
-    [state.board],
+    () => displayedState.board.filter((p) => p && p.color === 'black' && !p.isRevealed).length,
+    [displayedState.board],
   );
 
   const commitMove = useCallback(
     (move: Move) => {
-      setHistory((prev) => [...prev, { state, moves }]);
-      const nextState = applyMove(state, move);
-      setState(nextState);
+      const nextState = applyMove(liveState, move);
+      const nextStatus = getGameStatus(nextState);
+
+      setSnapshots((prev) => [...prev, nextState]);
       setMoves((prev) => [...prev, move]);
+      setViewingStep(null);
       setSelectedSquare(null);
       setHintMove(null);
+      setDismissedVictory(false);
+
+      if (move.captured) {
+        burstSeqRef.current += 1;
+        setCaptureBurst({ square: move.to, seq: burstSeqRef.current });
+      }
 
       if (move.revealed && move.revealedType) {
         setLastRevealedSquare(move.to);
@@ -157,40 +200,65 @@ export function XiangqiGame() {
       } else {
         setLastRevealedSquare(null);
       }
+
+      // Phát âm thanh cờ gỗ phù hợp theo sự kiện
+      if (nextStatus === 'checkmate' || nextStatus === 'stalemate') {
+        playSound('victory', soundEnabled);
+      } else if (nextStatus === 'check') {
+        playSound('check', soundEnabled);
+      } else if (move.revealed) {
+        playSound('flip', soundEnabled);
+      } else if (move.captured) {
+        playSound('capture', soundEnabled);
+      } else {
+        playSound('move', soundEnabled);
+      }
     },
-    [state, moves],
+    [liveState, soundEnabled],
   );
 
-  // Tự động chạy AI cho bên Đen khi ở chế độ Đấu với Máy
+  // Chạy AI Bot bất đồng bộ trên Web Worker -> Main UI Thread luôn mượt 60fps!
   useEffect(() => {
-    if (playMode !== 'ai' || isGameOver || state.turn !== 'black') {
+    if (playMode !== 'ai' || isGameOver || liveState.turn !== 'black') {
       setAiThinking(false);
       return;
     }
 
+    aiReqIdRef.current += 1;
+    const reqId = aiReqIdRef.current;
+    let cancelled = false;
     setAiThinking(true);
+
+    // Chờ nhịp animation nước người chơi vừa trượt xong (220ms) rồi mới gọi AI Worker
     const timer = window.setTimeout(() => {
-      const best = getBestMove(state, {
+      void requestAiBestMove(liveState, {
         difficulty,
         viewerColor: 'black',
+      }).then((best) => {
+        if (cancelled || reqId !== aiReqIdRef.current) return;
+        setAiThinking(false);
+        if (best) {
+          commitMove(best.move);
+        }
       });
-      setAiThinking(false);
-      if (best) {
-        commitMove(best.move);
-      }
-    }, 260);
+    }, 220);
 
     return () => {
+      cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [playMode, isGameOver, state, difficulty, commitMove]);
+  }, [playMode, isGameOver, liveState, difficulty, commitMove]);
 
   const handleSquareClick = useCallback(
     (sqIdx: number) => {
+      if (isReplaying) {
+        setViewingStep(null);
+        return;
+      }
       if (isGameOver || aiThinking) return;
-      if (playMode === 'ai' && state.turn === 'black') return;
+      if (playMode === 'ai' && liveState.turn === 'black') return;
 
-      const clickedPiece = state.board[sqIdx] ?? null;
+      const clickedPiece = liveState.board[sqIdx] ?? null;
 
       if (selectedSquare !== null) {
         const matched = legalMovesForSelected.find((m) => m.to === sqIdx);
@@ -200,77 +268,128 @@ export function XiangqiGame() {
         }
       }
 
-      if (clickedPiece && clickedPiece.color === state.turn) {
-        setSelectedSquare((prev) => (prev === sqIdx ? null : sqIdx));
+      if (clickedPiece && clickedPiece.color === liveState.turn) {
+        const nextSel = selectedSquare === sqIdx ? null : sqIdx;
+        setSelectedSquare(nextSel);
+        if (nextSel !== null) {
+          playSound('select', soundEnabled);
+        }
         return;
       }
 
       setSelectedSquare(null);
     },
     [
+      isReplaying,
       isGameOver,
       aiThinking,
       playMode,
-      state.board,
-      state.turn,
+      liveState.board,
+      liveState.turn,
       selectedSquare,
       legalMovesForSelected,
       commitMove,
+      soundEnabled,
     ],
   );
 
   const handleNewGame = useCallback(
     (nextVariant: GameVariant = variant) => {
+      aiReqIdRef.current += 1;
+      hintReqIdRef.current += 1;
       setVariant(nextVariant);
-      setState(createInitialByVariant(nextVariant));
-      setHistory([]);
+      setSnapshots([createInitialByVariant(nextVariant)]);
       setMoves([]);
+      setViewingStep(null);
       setSelectedSquare(null);
       setHintMove(null);
+      setHintLoading(false);
       setLastRevealedSquare(null);
+      setCaptureBurst(null);
       setRevealToast(null);
       setAiThinking(false);
       setSplitMenuOpen(false);
+      setDismissedVictory(false);
+      playSound('select', soundEnabled);
     },
-    [variant],
+    [variant, soundEnabled],
   );
 
   const handleUndo = useCallback(() => {
-    if (history.length === 0 || aiThinking) return;
+    if (moves.length === 0 || aiThinking) return;
+    aiReqIdRef.current += 1;
     const stepsBack =
-      playMode === 'ai' && state.turn === 'red' && history.length >= 2 ? 2 : 1;
-    const targetIdx = Math.max(0, history.length - stepsBack);
-    const snapshot = history[targetIdx];
-    if (!snapshot) return;
+      playMode === 'ai' && liveState.turn === 'red' && moves.length >= 2 ? 2 : 1;
+    const nextMoveCount = Math.max(0, moves.length - stepsBack);
 
-    setState(snapshot.state);
-    setMoves([...snapshot.moves]);
-    setHistory((prev) => prev.slice(0, targetIdx));
+    setSnapshots((prev) => prev.slice(0, nextMoveCount + 1));
+    setMoves((prev) => prev.slice(0, nextMoveCount));
+    setViewingStep(null);
     setSelectedSquare(null);
     setHintMove(null);
     setLastRevealedSquare(null);
     setRevealToast(null);
-  }, [history, aiThinking, playMode, state.turn]);
+    setDismissedVictory(false);
+    playSound('move', soundEnabled);
+  }, [moves.length, aiThinking, playMode, liveState.turn, soundEnabled]);
 
   const handleRequestHint = useCallback(() => {
-    if (isGameOver || aiThinking) return;
-    const top = suggestTopMoves(state, 1, {
-      maxDepth: 3,
-      timeLimitMs: 700,
-      viewerColor: state.turn,
-    });
-    const best = top[0];
-    if (best) {
-      setHintMove({
-        from: best.move.from,
-        to: best.move.to,
-        ucci: best.ucci,
-        score: best.score,
-      });
-    }
-  }, [state, isGameOver, aiThinking]);
+    if (isGameOver || aiThinking || hintLoading || isReplaying) return;
+    hintReqIdRef.current += 1;
+    const reqId = hintReqIdRef.current;
+    setHintLoading(true);
 
-  const redactedFen = useMemo(() => toFen(state, { redactHidden: true }), [state]);
+    void requestAiSuggestions(liveState, 1, {
+      maxDepth: 3,
+      timeLimitMs: 650,
+      viewerColor: liveState.turn,
+    }).then((top) => {
+      if (reqId !== hintReqIdRef.current) return;
+      setHintLoading(false);
+      const best = top[0];
+      if (best) {
+        setHintMove({
+          from: best.move.from,
+          to: best.move.to,
+          ucci: best.ucci,
+          score: best.score,
+        });
+        playSound('select', soundEnabled);
+      }
+    });
+  }, [liveState, isGameOver, aiThinking, hintLoading, isReplaying, soundEnabled]);
+
+  // Xử lý bấm điểm đến trên Navigation Rail / Bottom Bar có chức năng thật trên MỌI kích thước màn hình!
+  const handleSelectDestination = useCallback((dest: ActiveDestination) => {
+    const isLargeViewport =
+      typeof window !== 'undefined' && window.matchMedia('(min-width: 840px)').matches;
+
+    if (!isLargeViewport) {
+      setMobileDestination(dest);
+      if (dest === 'assistant') {
+        setChatFocusSignal((c) => c + 1);
+      }
+      return;
+    }
+
+    if (dest === 'play') {
+      setZenMode((prev) => !prev);
+      return;
+    }
+
+    setZenMode(false);
+    setSupportingTab(dest);
+    setPulsedPane(dest);
+    window.setTimeout(() => setPulsedPane(null), 780);
+    if (dest === 'assistant') {
+      setChatFocusSignal((c) => c + 1);
+    }
+  }, []);
+
+  const redactedFen = useMemo(
+    () => toFen(displayedState, { redactHidden: true }),
+    [displayedState],
+  );
   const moveHistoryUcci = useMemo(() => moves.map((m) => m.ucci), [moves]);
 
   const topColor = flipped ? 'red' : 'black';
@@ -291,26 +410,34 @@ export function XiangqiGame() {
     return false;
   };
 
+  const activeNavDestination: ActiveDestination = zenMode
+    ? 'play'
+    : mobileDestination !== 'play'
+      ? mobileDestination
+      : supportingTab;
+
   return (
-    <div className="flex min-h-screen w-full bg-surface text-on-surface">
-      {/* === CỘT 0: ĐIỀU HƯỚNG THÍCH ỨNG CHUẨN GOOGLE M3 (Rail >=600px, Bottom Bar <600px) === */}
+    <div className="flex min-h-dvh w-full bg-surface text-on-surface m3-expanded:h-dvh m3-expanded:overflow-hidden">
+      {/* === CỘT 0: ĐIỀU HƯỚNG THÍCH ỨNG (Rail 84px + Modal Drawer GPU | Expanded Rail 220px >=1600px | Bottom Bar <600px) === */}
       <AdaptiveNavigation
-        activeDestination={activeDestination}
-        railExpanded={railExpanded}
+        activeDestination={activeNavDestination}
+        drawerOpen={drawerOpen}
+        zenMode={zenMode}
         isDark={isDark}
         moveCount={moves.length}
-        onSelectDestination={setActiveDestination}
-        onToggleRailExpanded={() => setRailExpanded((prev) => !prev)}
+        onSelectDestination={handleSelectDestination}
+        onToggleDrawer={() => setDrawerOpen((prev) => !prev)}
+        onCloseDrawer={() => setDrawerOpen(false)}
         onNewGame={() => handleNewGame(variant)}
         onOpenThemes={() => setThemeModalOpen(true)}
         onOpenRules={() => setRulesModalOpen(true)}
         onToggleDark={() => setIsDark((prev) => !prev)}
       />
 
-      {/* === VÙNG NỘI DUNG CHÍNH: 5-CLASS ADAPTIVE SUPPORTING PANE SCAFFOLD === */}
-      <div className="flex min-w-0 flex-1 flex-col pb-[76px] m3-medium:pb-0">
-        {/* Top App Bar gọn chỉ hiện trên Compact (< 600px); trên Medium+ đã có Navigation Rail */}
-        <header className="flex items-center justify-between gap-2 bg-surface-container-low px-4 py-2.5 m3-medium:hidden">
+      {/* === VÙNG LÀM VIỆC CHÍNH === */}
+      <div className="flex min-w-0 flex-1 flex-col pb-[72px] m3-medium:pb-0 m3-expanded:h-dvh m3-expanded:overflow-hidden">
+        {/* Top App Bar gọn cho Compact (< 600px) */}
+        <header className="flex shrink-0 items-center justify-between gap-2 bg-surface-container-low px-4 py-2.5 m3-medium:hidden">
           <div className="flex items-center gap-2.5">
             <ScallopedCookieBadge className="h-9 w-9 shrink-0" fillClass="fill-primary">
               <span className="font-piece text-sm font-bold text-on-primary">帥</span>
@@ -326,51 +453,79 @@ export function XiangqiGame() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
+            <M3Button
+              variant="surface"
+              onClick={() => setSoundEnabled((prev) => !prev)}
+              aria-label={soundEnabled ? VI.controls.soundOn : VI.controls.soundOff}
+              className="h-9 w-9 rounded-full bg-surface-container-high"
+            >
+              <AppIcon name={soundEnabled ? 'volumeOn' : 'volumeOff'} className="h-4 w-4" />
+            </M3Button>
+            <M3Button
+              variant="surface"
               onClick={() => setRulesModalOpen(true)}
               aria-label={VI.controls.rules}
-              className="m3-press-morph flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-high text-on-surface-variant"
+              className="h-9 w-9 rounded-full bg-surface-container-high"
             >
               <AppIcon name="rules" className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
+            </M3Button>
+            <M3Button
+              variant="surface"
               onClick={() => setIsDark((prev) => !prev)}
               aria-label={isDark ? VI.controls.lightMode : VI.controls.darkMode}
-              className="m3-press-morph flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-high text-tertiary"
+              className="h-9 w-9 rounded-full bg-surface-container-high text-tertiary"
             >
               <AppIcon name={isDark ? 'sun' : 'moon'} className="h-4 w-4" />
-            </button>
+            </M3Button>
           </div>
         </header>
 
         {/*
-         * CANONICAL ADAPTIVE MULTI-PANE WORKSPACE:
-         * - Margin chuẩn Google Large Screen: 12px (Compact), 24px (Medium / Expanded / Large / Extra-Large)
-         * - Pane Spacer chuẩn Google: 24px (gap-6)
-         * - Expanded (840-1199px): Primary Focus Pane (1fr) + Supporting Pane (360px)
-         * - Large (1200-1599px): Primary Focus Pane (1fr) + Supporting Pane (412px)
-         * - Extra-Large (>=1600px): 3-Pane Command Center (1fr Hero Board + 360px Match Inspector + 380px Dedicated AI Pane)
+         * FULL-VIEWPORT 100dvh CANONICAL LARGE SCREEN GRID (Zero height mismatch!):
+         * - Compact/Medium (<840px): 1 cột gọn, chuyển mượt giữa Bàn cờ / Trận đấu / Trợ lý AI
+         * - Expanded (840-1199px): [1fr Hero Board] + 24px + [360px Supporting Pane (Tab Trận đấu <-> Trợ lý AI)]
+         * - Large (1200-1599px): [1fr Hero Board] + 24px + [412px Supporting Pane (Tab Trận đấu <-> Trợ lý AI)]
+         * - Extra-Large (>=1600px): [1fr Hero Board] + 24px + [356px Match Inspector] + 24px + [376px Dedicated AI Pane]
+         * - Zen Mode: Thu gọn Supporting Panes -> [1fr Hero Board toàn màn hình]!
          */}
-        <main className="mx-auto grid w-full max-w-[1920px] flex-1 grid-cols-1 gap-4 p-3 m3-medium:p-6 m3-expanded:grid-cols-[minmax(0,1fr)_360px] m3-expanded:gap-6 m3-large:grid-cols-[minmax(0,1fr)_412px] m3-xlarge:grid-cols-[minmax(0,1fr)_360px_380px]">
-          {/* === PANE 1: PRIMARY FOCUS PANE (Bàn cờ trung tâm + Player Capsules + Floating Expressive Toolbar) === */}
+        <main
+          className={`mx-auto grid w-full max-w-[1920px] flex-1 min-h-0 grid-cols-1 gap-4 p-3 m3-medium:p-5 m3-expanded:h-full m3-expanded:gap-6 m3-expanded:p-5 ${
+            zenMode
+              ? 'm3-expanded:grid-cols-1'
+              : 'm3-expanded:grid-cols-[minmax(0,1fr)_360px] m3-large:grid-cols-[minmax(0,1fr)_412px] m3-xlarge:grid-cols-[minmax(0,1fr)_356px_376px]'
+          }`}
+        >
+          {/* === PANE 1: PRIMARY BOARD FOCUS PANE === */}
           <section
             aria-label="Khu vực bàn cờ chính"
-            className={`flex min-w-0 flex-col items-center justify-between gap-3.5 rounded-[28px] bg-surface-container-low p-3.5 m3-medium:p-5 m3-large:p-6 m3-expanded:row-span-2 m3-xlarge:row-span-1 ${
-              activeDestination === 'play' ? 'flex' : 'hidden m3-expanded:flex'
+            className={`relative flex min-h-0 min-w-0 flex-col items-center justify-between gap-2.5 rounded-[28px] bg-surface-container-low p-3.5 m3-medium:p-4 m3-large:p-5 ${
+              mobileDestination === 'play' ? 'flex' : 'hidden m3-expanded:flex'
             }`}
           >
-            {/* Dải tiêu đề & trạng thái ván cờ theo Editorial Typography M3 Expressive */}
-            <div className="flex w-full max-w-[min(100%,640px)] flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5" data-testid="game-status-banner">
-                <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-bold text-on-primary-container">
+            {/* Dải trạng thái CỐ ĐỊNH CHIỀU CAO 1 DÒNG (Zero Vertical Layout Shift!) */}
+            <div className="flex h-10 w-full max-w-[min(100%,680px)] shrink-0 items-center justify-between gap-2 overflow-hidden">
+              <div
+                className="flex min-w-0 items-center gap-2 truncate"
+                data-testid="game-status-banner"
+              >
+                <span className="shrink-0 rounded-full bg-primary-container px-2.5 py-1 text-[11px] font-bold text-on-primary-container">
                   {variant === 'mystery' ? VI.app.badgeMystery : VI.app.badgeStandard}
                 </span>
 
-                {isGameOver ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-tertiary-container px-3 py-1 font-display text-xs font-bold text-on-tertiary-container">
-                    {VI.status[status]}
+                {isReplaying ? (
+                  <span className="inline-flex items-center gap-2 rounded-full bg-tertiary-container px-3 py-1 text-xs font-bold text-on-tertiary-container">
+                    {VI.controls.replayBanner(viewingStep!, moves.length)}
+                    <button
+                      type="button"
+                      onClick={() => setViewingStep(null)}
+                      className="underline decoration-2 underline-offset-2 hover:opacity-80"
+                    >
+                      {VI.controls.replayReturnLive}
+                    </button>
+                  </span>
+                ) : isGameOver ? (
+                  <span className="truncate rounded-full bg-tertiary-container px-3 py-1 font-display text-xs font-bold text-on-tertiary-container">
+                    {VI.status[liveStatus]}
                     {winner ? ` • ${VI.controls.winnerPrefix} ${VI.colors[winner]}` : ''}
                   </span>
                 ) : aiThinking ? (
@@ -379,13 +534,17 @@ export function XiangqiGame() {
                     {VI.controls.aiThinking}
                   </span>
                 ) : (
-                  <span className="text-sm font-bold text-on-surface">
+                  <span className="truncate text-sm font-bold text-on-surface">
                     {VI.controls.turnPrefix}{' '}
-                    <strong className={state.turn === 'red' ? 'text-primary' : 'text-secondary'}>
-                      {VI.colors[state.turn]}
+                    <strong
+                      className={
+                        displayedState.turn === 'red' ? 'text-primary' : 'text-secondary'
+                      }
+                    >
+                      {VI.colors[displayedState.turn]}
                     </strong>
                     {status === 'check' && (
-                      <span className="ml-2 rounded-full bg-error-container px-2.5 py-0.5 text-xs font-bold text-on-error-container">
+                      <span className="ml-2 rounded-full bg-error-container px-2 py-0.5 text-[11px] font-bold text-on-error-container">
                         {VI.status.check}
                       </span>
                     )}
@@ -393,19 +552,26 @@ export function XiangqiGame() {
                 )}
               </div>
 
-              {/* Pill thông báo ngữ cảnh (Vai trò quân úp / Gợi ý / Vừa lật quân) */}
-              <div className="min-h-[26px]">
+              {/* Pill ngữ cảnh cố định 1 dòng gọn gàng */}
+              <div className="flex shrink-0 items-center gap-2">
                 {selectedPiece && !selectedPiece.isRevealed ? (
                   <span
-                    className="inline-flex animate-expressive-pop items-center gap-1.5 rounded-full bg-tertiary-container px-3 py-1 text-xs font-bold text-on-tertiary-container"
+                    key="slot-hint"
+                    className="inline-flex animate-expressive-pop items-center gap-1.5 rounded-full bg-tertiary-container px-2.5 py-1 text-[11px] font-bold text-on-tertiary-container"
                     data-testid="hidden-piece-slot-hint"
                   >
                     <AppIcon name="mystery" className="h-3.5 w-3.5" />
-                    {VI.controls.hiddenPieceHint(PIECE_NAME_VI[selectedPiece.initialSlotType])}
+                    <span className="hidden sm:inline">
+                      {VI.controls.hiddenPieceHint(PIECE_NAME_VI[selectedPiece.initialSlotType])}
+                    </span>
+                    <span className="sm:hidden">
+                      Đi như {PIECE_NAME_VI[selectedPiece.initialSlotType]}
+                    </span>
                   </span>
                 ) : hintMove ? (
                   <span
-                    className="inline-flex animate-expressive-pop items-center gap-1.5 rounded-full bg-tertiary-container px-3 py-1 text-xs font-bold tabular-nums text-on-tertiary-container"
+                    key={`hint-${hintMove.ucci}`}
+                    className="inline-flex animate-expressive-pop items-center gap-1.5 rounded-full bg-tertiary-container px-2.5 py-1 text-[11px] font-bold tabular-nums text-on-tertiary-container"
                     data-testid="hint-move-label"
                   >
                     <AppIcon name="hint" className="h-3.5 w-3.5" />
@@ -413,316 +579,437 @@ export function XiangqiGame() {
                   </span>
                 ) : revealToast ? (
                   <span
-                    className="inline-flex animate-expressive-pop items-center gap-1.5 rounded-full bg-secondary-container px-3 py-1 text-xs font-bold text-on-secondary-container"
+                    key={revealToast}
+                    className="inline-flex animate-expressive-pop items-center gap-1 rounded-full bg-secondary-container px-2.5 py-1 text-[11px] font-bold text-on-secondary-container"
                     data-testid="reveal-toast"
                   >
                     {revealToast}
                   </span>
                 ) : null}
+
+                {zenMode && (
+                  <M3Button
+                    variant="surface"
+                    onClick={() => setZenMode(false)}
+                    className="hidden h-8 gap-1 rounded-full bg-surface-container-highest px-3 text-[11px] font-bold m3-expanded:inline-flex"
+                  >
+                    <AppIcon name="focus" className="h-3.5 w-3.5" />
+                    {VI.controls.zenFocusOff}
+                  </M3Button>
+                )}
               </div>
             </div>
 
-            {/* Khay người chơi phía trên + Bàn cờ + Khay người chơi phía dưới */}
-            <div className="flex w-full flex-col items-center gap-2.5">
-              <div className="w-full max-w-[min(100%,540px)] m3-large:max-w-[min(100%,580px,65vh)] m3-xlarge:max-w-[min(100%,640px,70vh)]">
+            {/* Cụm bàn cờ trung tâm */}
+            <div className="flex w-full flex-1 flex-col items-center justify-center gap-2">
+              <div
+                className={`w-full transition-[max-width] duration-300 ease-spring-default ${
+                  zenMode
+                    ? 'max-w-[min(100%,680px,73dvh)]'
+                    : 'max-w-[min(100%,510px)] m3-expanded:max-w-[min(100%,520px,62dvh)] m3-large:max-w-[min(100%,560px,65dvh)] m3-xlarge:max-w-[min(100%,620px,68dvh)]'
+                }`}
+              >
                 <CapturedTray
                   capturerColor={topColor}
-                  pieces={topColor === 'red' ? state.capturedByRed : state.capturedByBlack}
+                  pieces={
+                    topColor === 'red'
+                      ? displayedState.capturedByRed
+                      : displayedState.capturedByBlack
+                  }
                   pieceTheme={pieceTheme}
                   canSeeHiddenCaptures={canSeeCapturedHiddenFor(topColor)}
                   remainingHiddenOnBoard={
                     topColor === 'red' ? redHiddenRemaining : blackHiddenRemaining
                   }
-                  isActiveTurn={!isGameOver && state.turn === topColor}
+                  isActiveTurn={!isGameOver && !isReplaying && displayedState.turn === topColor}
                   isThinking={aiThinking && topColor === 'black'}
                   playerLabel={getPlayerLabel(topColor)}
                 />
               </div>
 
               <Board
-                state={state}
+                state={displayedState}
                 boardTheme={boardTheme}
                 pieceTheme={pieceTheme}
                 selectedSquare={selectedSquare}
                 legalTargets={legalTargetIndices}
-                hintMove={hintMove}
+                hintMove={isReplaying ? null : hintMove}
                 checkedKingSquare={checkedKingSquare}
                 flipped={flipped}
                 showRiverHanzi={showRiverHanzi}
-                lastRevealedSquare={lastRevealedSquare}
+                lastRevealedSquare={isReplaying ? null : lastRevealedSquare}
+                captureBurst={isReplaying ? null : captureBurst}
+                zenMode={zenMode}
                 onSquareClick={handleSquareClick}
               />
 
-              <div className="w-full max-w-[min(100%,540px)] m3-large:max-w-[min(100%,580px,65vh)] m3-xlarge:max-w-[min(100%,640px,70vh)]">
+              <div
+                className={`w-full transition-[max-width] duration-300 ease-spring-default ${
+                  zenMode
+                    ? 'max-w-[min(100%,680px,73dvh)]'
+                    : 'max-w-[min(100%,510px)] m3-expanded:max-w-[min(100%,520px,62dvh)] m3-large:max-w-[min(100%,560px,65dvh)] m3-xlarge:max-w-[min(100%,620px,68dvh)]'
+                }`}
+              >
                 <CapturedTray
                   capturerColor={bottomColor}
-                  pieces={bottomColor === 'red' ? state.capturedByRed : state.capturedByBlack}
+                  pieces={
+                    bottomColor === 'red'
+                      ? displayedState.capturedByRed
+                      : displayedState.capturedByBlack
+                  }
                   pieceTheme={pieceTheme}
                   canSeeHiddenCaptures={canSeeCapturedHiddenFor(bottomColor)}
                   remainingHiddenOnBoard={
                     bottomColor === 'red' ? redHiddenRemaining : blackHiddenRemaining
                   }
-                  isActiveTurn={!isGameOver && state.turn === bottomColor}
+                  isActiveTurn={
+                    !isGameOver && !isReplaying && displayedState.turn === bottomColor
+                  }
                   isThinking={aiThinking && bottomColor === 'black'}
                   playerLabel={getPlayerLabel(bottomColor)}
                 />
               </div>
             </div>
 
-            {/* === M3 EXPRESSIVE FLOATING TOOLBAR (Nổi ngay dưới bàn cờ, tiện bấm bằng 1 chạm) === */}
+            {/* === M3 EXPRESSIVE FLOATING TOOLBAR (Mọi nút đều có Ink Ripple + chức năng tức thì) === */}
             <div
               role="toolbar"
               aria-label="Thanh công cụ bàn cờ"
-              className="flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-surface-container-high p-1.5 shadow-m3-toolbar ring-1 ring-outline-variant/40"
+              className="flex shrink-0 flex-wrap items-center justify-center gap-1.5 rounded-full bg-surface-container-high p-1.5 shadow-m3-toolbar ring-1 ring-outline-variant/40"
             >
-              <button
-                type="button"
+              <M3Button
+                variant="tertiary"
                 onClick={handleRequestHint}
-                disabled={isGameOver || aiThinking}
+                disabled={isGameOver || aiThinking || hintLoading || isReplaying}
                 data-testid="hint-btn"
-                className="m3-press-morph inline-flex h-10 items-center gap-2 rounded-full bg-tertiary-container px-4 text-xs font-bold text-on-tertiary-container hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary disabled:opacity-40"
+                className="h-10 gap-2 rounded-full px-4 text-xs font-bold"
               >
-                <AppIcon name="hint" className="h-4 w-4" />
+                {hintLoading ? (
+                  <ExpressiveLoader className="h-4 w-4" label="Đang tính gợi ý" />
+                ) : (
+                  <AppIcon name="hint" className="h-4 w-4" />
+                )}
                 <span>{VI.controls.hint}</span>
-              </button>
+              </M3Button>
 
-              <button
-                type="button"
+              <M3Button
+                variant="surface"
                 onClick={handleUndo}
-                disabled={history.length === 0 || aiThinking}
+                disabled={moves.length === 0 || aiThinking}
                 data-testid="undo-btn"
-                className="m3-press-morph inline-flex h-10 items-center gap-1.5 rounded-full bg-surface-container px-3.5 text-xs font-semibold text-on-surface hover:bg-surface-container-highest focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary disabled:opacity-40"
+                className="h-10 gap-1.5 rounded-full px-3.5 text-xs font-semibold"
               >
                 <AppIcon name="undo" className="h-4 w-4" />
                 <span>{VI.controls.undo}</span>
-              </button>
+              </M3Button>
 
-              <button
-                type="button"
-                onClick={() => setFlipped((prev) => !prev)}
+              <M3Button
+                variant="surface"
+                onClick={() => {
+                  setFlipped((prev) => !prev);
+                  playSound('select', soundEnabled);
+                }}
                 data-testid="flip-board-btn"
-                className="m3-press-morph inline-flex h-10 items-center gap-1.5 rounded-full bg-surface-container px-3.5 text-xs font-semibold text-on-surface hover:bg-surface-container-highest focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary"
+                className="h-10 gap-1.5 rounded-full px-3.5 text-xs font-semibold"
               >
                 <AppIcon name="flip" className="h-4 w-4" />
                 <span>{VI.controls.flipBoard}</span>
-              </button>
+              </M3Button>
 
-              <button
-                type="button"
+              <M3Button
+                variant={soundEnabled ? 'surface' : 'ghost'}
+                onClick={() => {
+                  const next = !soundEnabled;
+                  setSoundEnabled(next);
+                  if (next) playSound('select', true);
+                }}
+                data-testid="sound-toggle-btn"
+                aria-pressed={soundEnabled}
+                title={soundEnabled ? VI.controls.soundOn : VI.controls.soundOff}
+                className="h-10 gap-1.5 rounded-full px-3 text-xs font-semibold"
+              >
+                <AppIcon
+                  name={soundEnabled ? 'volumeOn' : 'volumeOff'}
+                  className={`h-4 w-4 ${soundEnabled ? 'text-secondary' : 'text-muted'}`}
+                />
+                <span className="hidden sm:inline">{VI.controls.soundShort}</span>
+              </M3Button>
+
+              <M3Button
+                variant="surface"
                 onClick={() => setThemeModalOpen(true)}
                 data-testid="open-theme-modal-btn"
-                className="m3-press-morph inline-flex h-10 items-center gap-1.5 rounded-full bg-surface-container px-3.5 text-xs font-semibold text-on-surface hover:bg-surface-container-highest focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary"
+                className="h-10 gap-1.5 rounded-full px-3.5 text-xs font-semibold"
               >
                 <AppIcon name="palette" className="h-4 w-4 text-primary" />
                 <span>{VI.controls.customize}</span>
-              </button>
+              </M3Button>
             </div>
+
+            {/* === OVERLAY ĂN MỪNG KẾT THÚC VÁN ĐẤU === */}
+            {isGameOver && !dismissedVictory && (
+              <div
+                className="absolute inset-0 z-50 flex items-center justify-center rounded-[28px] bg-black/50 p-4 backdrop-blur-[3px] animate-backdrop-in"
+                role="dialog"
+                aria-modal="false"
+                aria-label="Kết quả ván cờ"
+              >
+                <div className="flex w-full max-w-xs flex-col items-center rounded-[28px] bg-surface-container-high p-6 text-center shadow-m3-toolbar animate-expressive-pop">
+                  <ScallopedCookieBadge
+                    className="mb-3 h-16 w-16"
+                    fillClass="fill-tertiary-container"
+                  >
+                    <AppIcon name="trophy" className="h-7 w-7 text-on-tertiary-container" />
+                  </ScallopedCookieBadge>
+                  <h2 className="font-display text-xl font-bold text-on-surface">
+                    {VI.status[liveStatus]}
+                  </h2>
+                  {winner && (
+                    <p className="mt-1 text-sm font-semibold text-primary">
+                      {VI.controls.winnerPrefix} Bên {VI.colors[winner]}
+                    </p>
+                  )}
+                  <div className="mt-5 flex w-full flex-col gap-2">
+                    <M3Button
+                      variant="filled"
+                      onClick={() => handleNewGame(variant)}
+                      className="h-11 w-full rounded-full text-sm font-bold"
+                    >
+                      {VI.controls.playAgain}
+                    </M3Button>
+                    <M3Button
+                      variant="surface"
+                      onClick={() => setDismissedVictory(true)}
+                      className="h-10 w-full rounded-full text-xs font-semibold"
+                    >
+                      {VI.controls.viewBoardAfterEnd}
+                    </M3Button>
+                  </div>
+                </div>
+              </div>
+            )}
           </section>
 
-          {/* === PANE 2: MATCH INSPECTOR SUPPORTING PANE (Thiết lập + Split Button + Xác suất Quân Úp + Biên bản) === */}
-          <aside
-            aria-label="Điều khiển trận đấu và biên bản"
-            className={`flex min-w-0 flex-col gap-4 rounded-[28px] bg-surface-container-low p-4 ${
-              activeDestination === 'match' ? 'flex' : 'hidden m3-expanded:flex'
-            }`}
-          >
-            {/* Card Thiết lập ván đấu chuẩn M3 Expressive */}
-            <div className="rounded-[24px] bg-surface-container p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="font-display text-base font-bold text-on-surface">
-                  {VI.panels.controlsSection}
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setRulesModalOpen(true)}
-                  className="m3-press-morph inline-flex items-center gap-1 rounded-full bg-surface-container-high px-2.5 py-1 text-[11px] font-semibold text-on-surface-variant hover:text-on-surface"
-                >
-                  <AppIcon name="rules" className="h-3.5 w-3.5" />
-                  {VI.controls.rules}
-                </button>
+          {/* === PANE 2 & 3 TRÊN MÀN HÌNH 840–1599px (Supporting Pane có Tab trượt mượt Trận đấu ↔ Trợ lý AI) === */}
+          {/* Trên Extra-Large (>=1600px), Pane 2 và Pane 3 tự động tách thành 2 cột riêng biệt qua `m3-xlarge:contents`! */}
+          {!zenMode && (
+            <div
+              className={`min-h-0 min-w-0 flex-col gap-3 m3-xlarge:contents ${
+                mobileDestination !== 'play' ? 'flex animate-sheet-up' : 'hidden m3-expanded:flex'
+              }`}
+            >
+              {/* Thanh chuyển Tab trượt spring cho Expanded/Large (840–1599px) */}
+              <div className="hidden shrink-0 m3-expanded:block m3-xlarge:hidden">
+                <SegmentedPillGroup<SupportingTab>
+                  ariaLabel={VI.nav.supportingPaneLabel}
+                  tone="secondary"
+                  value={supportingTab}
+                  onChange={(tab) => {
+                    setSupportingTab(tab);
+                    if (tab === 'assistant') setChatFocusSignal((c) => c + 1);
+                  }}
+                  options={[
+                    { value: 'match', label: VI.nav.match, testId: 'supporting-tab-match' },
+                    {
+                      value: 'assistant',
+                      label: VI.nav.assistant,
+                      testId: 'supporting-tab-assistant',
+                    },
+                  ]}
+                />
               </div>
 
-              {/* M3 EXPRESSIVE SPLIT BUTTON: Hành động chính duy nhất (Ván mới ▾) */}
-              <div className="relative mb-4">
-                <div className="flex items-stretch gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => handleNewGame(variant)}
-                    data-testid="new-game-btn"
-                    className="m3-press-morph flex h-12 flex-1 items-center justify-center gap-2 rounded-l-full rounded-r-[10px] bg-primary px-5 text-sm font-bold text-on-primary shadow-m3-fab hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary"
-                  >
-                    <AppIcon name="plus" className="h-4 w-4" />
-                    <span>{VI.controls.newGame}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSplitMenuOpen((prev) => !prev)}
-                    aria-expanded={splitMenuOpen}
-                    aria-label="Chọn nhanh chế độ ván mới"
-                    className="m3-press-morph flex h-12 w-12 items-center justify-center rounded-l-[10px] rounded-r-full bg-primary text-on-primary shadow-m3-fab hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary"
-                  >
-                    <AppIcon
-                      name="chevronDown"
-                      className={`h-4 w-4 transition-transform duration-200 ease-spring-fast ${
-                        splitMenuOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                {splitMenuOpen && (
-                  <div className="absolute inset-x-0 top-14 z-30 animate-expressive-pop rounded-[22px] bg-surface-container-highest p-1.5 shadow-m3-toolbar ring-1 ring-outline-variant/60">
-                    <button
-                      type="button"
-                      onClick={() => handleNewGame('mystery')}
-                      className="flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-left text-xs font-semibold text-on-surface hover:bg-primary-container hover:text-on-primary-container"
+              {/* === PANE 2: MATCH INSPECTOR === */}
+              <aside
+                aria-label="Điều khiển trận đấu và biên bản"
+                className={`m3-scroll min-h-0 min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto rounded-[28px] bg-surface-container-low p-4 ${
+                  pulsedPane === 'match' ? 'animate-pane-pulse' : ''
+                } ${
+                  mobileDestination === 'match'
+                    ? 'flex'
+                    : supportingTab === 'match'
+                      ? 'hidden m3-expanded:flex'
+                      : 'hidden m3-xlarge:flex'
+                }`}
+              >
+                {/* Card Thiết lập ván đấu */}
+                <div className="shrink-0 rounded-[24px] bg-surface-container p-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="font-display text-base font-bold text-on-surface">
+                      {VI.panels.controlsSection}
+                    </h2>
+                    <M3Button
+                      variant="ghost"
+                      onClick={() => setRulesModalOpen(true)}
+                      className="gap-1 rounded-full bg-surface-container-high px-2.5 py-1 text-[11px] font-semibold"
                     >
-                      <span>{VI.controls.newGameMystery}</span>
-                      {variant === 'mystery' && <AppIcon name="check" className="h-4 w-4" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleNewGame('standard')}
-                      className="flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-left text-xs font-semibold text-on-surface hover:bg-primary-container hover:text-on-primary-container"
-                    >
-                      <span>{VI.controls.newGameStandard}</span>
-                      {variant === 'standard' && <AppIcon name="check" className="h-4 w-4" />}
-                    </button>
+                      <AppIcon name="rules" className="h-3.5 w-3.5" />
+                      {VI.controls.rules}
+                    </M3Button>
                   </div>
-                )}
-              </div>
 
-              {/* M3 EXPRESSIVE CONNECTED BUTTON GROUP 1: Biến thể Cờ Úp / Cờ Thường */}
-              <div className="mb-3 flex gap-1">
-                {(['mystery', 'standard'] as const).map((v, idx) => {
-                  const active = variant === v;
-                  const cornerClass = active
-                    ? 'rounded-full'
-                    : idx === 0
-                      ? 'rounded-l-full rounded-r-[10px]'
-                      : 'rounded-r-full rounded-l-[10px]';
-                  return (
-                    <button
-                      key={v}
-                      type="button"
-                      data-testid={`variant-${v}`}
-                      onClick={() => handleNewGame(v)}
-                      className={`m3-press-morph flex-1 py-2 text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary ${cornerClass} ${
-                        active
-                          ? 'bg-secondary-container text-on-secondary-container'
-                          : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'
-                      }`}
-                    >
-                      {VI.variants[v]}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* M3 EXPRESSIVE CONNECTED BUTTON GROUP 2: Đấu Máy / 2 Người */}
-              <div className="mb-3 flex gap-1">
-                {(['ai', 'local'] as const).map((mode, idx) => {
-                  const active = playMode === mode;
-                  const cornerClass = active
-                    ? 'rounded-full'
-                    : idx === 0
-                      ? 'rounded-l-full rounded-r-[10px]'
-                      : 'rounded-r-full rounded-l-[10px]';
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      data-testid={`mode-${mode}`}
-                      onClick={() => setPlayMode(mode)}
-                      className={`m3-press-morph flex-1 py-2 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary ${cornerClass} ${
-                        active
-                          ? 'bg-primary-container text-on-primary-container'
-                          : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'
-                      }`}
-                    >
-                      {VI.modes[mode]}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* M3 EXPRESSIVE CONNECTED BUTTON GROUP 3: Độ khó AI (thay thế thẻ select cũ) */}
-              {playMode === 'ai' && (
-                <div className="mb-3">
-                  <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                    {VI.panels.difficultyLabel}
-                  </div>
-                  <div className="flex gap-1" role="group" aria-label={VI.panels.difficultyLabel}>
-                    {(['easy', 'medium', 'hard'] as const).map((level, idx) => {
-                      const active = difficulty === level;
-                      const cornerClass = active
-                        ? 'rounded-full'
-                        : idx === 0
-                          ? 'rounded-l-full rounded-r-[10px]'
-                          : idx === 2
-                            ? 'rounded-r-full rounded-l-[10px]'
-                            : 'rounded-[10px]';
-                      return (
-                        <button
-                          key={level}
-                          type="button"
-                          onClick={() => setDifficulty(level)}
-                          className={`m3-press-morph flex-1 py-1.5 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary ${cornerClass} ${
-                            active
-                              ? 'bg-tertiary-container text-on-tertiary-container'
-                              : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'
+                  {/* M3 EXPRESSIVE SPLIT BUTTON (Ván mới ▾) có đóng ngoài vùng & Escape */}
+                  <div ref={splitContainerRef} className="relative mb-3.5">
+                    <div className="flex items-stretch gap-0.5">
+                      <M3Button
+                        variant="filled"
+                        onClick={() => handleNewGame(variant)}
+                        data-testid="new-game-btn"
+                        className="h-11 flex-1 gap-2 rounded-l-full rounded-r-[10px] px-4 text-sm font-bold"
+                      >
+                        <AppIcon name="plus" className="h-4 w-4" />
+                        <span>{VI.controls.newGame}</span>
+                      </M3Button>
+                      <M3Button
+                        variant="filled"
+                        onClick={() => setSplitMenuOpen((prev) => !prev)}
+                        aria-expanded={splitMenuOpen}
+                        aria-label="Chọn nhanh chế độ ván mới"
+                        data-testid="new-game-split-toggle"
+                        className="h-11 w-11 rounded-l-[10px] rounded-r-full"
+                      >
+                        <AppIcon
+                          name="chevronDown"
+                          className={`h-4 w-4 transition-transform duration-200 ease-spring-fast ${
+                            splitMenuOpen ? 'rotate-180' : ''
                           }`}
+                        />
+                      </M3Button>
+                    </div>
+
+                    {splitMenuOpen && (
+                      <div className="absolute inset-x-0 top-full z-30 mt-1.5 animate-expressive-pop rounded-[22px] bg-surface-container-highest p-1.5 shadow-m3-toolbar ring-1 ring-outline-variant/60">
+                        <M3Button
+                          variant="ghost"
+                          onClick={() => handleNewGame('mystery')}
+                          className="w-full justify-between rounded-2xl px-3.5 py-2.5 text-left text-xs font-semibold hover:!bg-primary-container hover:!text-on-primary-container"
                         >
-                          {VI.difficulty[level]}
-                        </button>
-                      );
-                    })}
+                          <span>{VI.controls.newGameMystery}</span>
+                          {variant === 'mystery' && <AppIcon name="check" className="h-4 w-4" />}
+                        </M3Button>
+                        <M3Button
+                          variant="ghost"
+                          onClick={() => handleNewGame('standard')}
+                          className="w-full justify-between rounded-2xl px-3.5 py-2.5 text-left text-xs font-semibold hover:!bg-primary-container hover:!text-on-primary-container"
+                        >
+                          <span>{VI.controls.newGameStandard}</span>
+                          {variant === 'standard' && <AppIcon name="check" className="h-4 w-4" />}
+                        </M3Button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Connected Pill Groups trượt vật lý theo spring */}
+                  <div className="space-y-2.5">
+                    <SegmentedPillGroup<GameVariant>
+                      ariaLabel="Chọn biến thể cờ"
+                      tone="secondary"
+                      value={variant}
+                      onChange={(v) => handleNewGame(v)}
+                      options={[
+                        { value: 'mystery', label: VI.variants.mystery, testId: 'variant-mystery' },
+                        {
+                          value: 'standard',
+                          label: VI.variants.standard,
+                          testId: 'variant-standard',
+                        },
+                      ]}
+                    />
+
+                    <SegmentedPillGroup<PlayMode>
+                      ariaLabel="Chọn chế độ chơi"
+                      tone="primary"
+                      value={playMode}
+                      onChange={(m) => {
+                        setPlayMode(m);
+                        playSound('select', soundEnabled);
+                      }}
+                      options={[
+                        { value: 'ai', label: VI.modes.ai, testId: 'mode-ai' },
+                        { value: 'local', label: VI.modes.local, testId: 'mode-local' },
+                      ]}
+                    />
+
+                    {playMode === 'ai' && (
+                      <div>
+                        <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                          {VI.panels.difficultyLabel}
+                        </div>
+                        <SegmentedPillGroup<AiDifficulty>
+                          ariaLabel={VI.panels.difficultyLabel}
+                          tone="tertiary"
+                          size="sm"
+                          value={difficulty}
+                          onChange={(d) => {
+                            setDifficulty(d);
+                            playSound('select', soundEnabled);
+                          }}
+                          options={[
+                            { value: 'easy', label: VI.difficulty.easy },
+                            { value: 'medium', label: VI.difficulty.medium },
+                            { value: 'hard', label: VI.difficulty.hard },
+                          ]}
+                        />
+                      </div>
+                    )}
+
+                    {variant === 'mystery' && (
+                      <div className="pt-0.5">
+                        <M3Switch
+                          checked={revealCapturedHidden}
+                          onChange={setRevealCapturedHidden}
+                          label={VI.controls.revealCapturedHidden}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
-              )}
 
-              {/* Tùy chọn mở quân úp bị ăn */}
-              {variant === 'mystery' && (
-                <label className="mt-2 flex cursor-pointer items-center justify-between gap-2 rounded-2xl bg-surface-container-low px-3 py-2 text-xs font-medium text-on-surface-variant">
-                  <span>{VI.controls.revealCapturedHidden}</span>
-                  <input
-                    type="checkbox"
-                    checked={revealCapturedHidden}
-                    onChange={(e) => setRevealCapturedHidden(e.target.checked)}
-                    className="h-4 w-4 rounded accent-primary"
-                  />
-                </label>
-              )}
+                {/* Thống kê xác suất quân úp */}
+                <HiddenPoolTracker
+                  state={displayedState}
+                  viewerColor={playMode === 'ai' ? 'red' : undefined}
+                />
+
+                {/* Biên bản nước đi tương tác (bấm xem lại từng nước) */}
+                <MoveHistory
+                  moves={moves}
+                  viewingStep={viewingStep}
+                  onSelectStep={(step) => {
+                    setViewingStep(step);
+                    setSelectedSquare(null);
+                    playSound('select', soundEnabled);
+                  }}
+                />
+              </aside>
+
+              {/* === PANE 3: TRỢ LÝ AI CLAUDE === */}
+              <aside
+                aria-label="Trợ lý AI Cờ Tướng Úp"
+                className={`min-h-0 min-w-0 flex-1 flex-col rounded-[28px] ${
+                  pulsedPane === 'assistant' ? 'animate-pane-pulse' : ''
+                } ${
+                  mobileDestination === 'assistant'
+                    ? 'flex'
+                    : supportingTab === 'assistant'
+                      ? 'hidden m3-expanded:flex'
+                      : 'hidden m3-xlarge:flex'
+                }`}
+              >
+                <ChatPanel
+                  redactedFen={redactedFen}
+                  moveHistoryUcci={moveHistoryUcci}
+                  ranked={false}
+                  fullHeight
+                  focusSignal={chatFocusSignal}
+                />
+              </aside>
             </div>
-
-            {/* Thẻ xác suất quân úp còn lại (độc quyền cho Cờ Tướng Úp) */}
-            <HiddenPoolTracker
-              state={state}
-              viewerColor={playMode === 'ai' ? 'red' : undefined}
-            />
-
-            {/* Biên bản nước đi */}
-            <MoveHistory moves={moves} />
-          </aside>
-
-          {/* === PANE 3: DEDICATED AI ASSISTANT PANE (Trợ lý AI Claude — cột 3 riêng biệt trên Extra-Large >=1600px, nằm dưới Pane 2 trên 840-1599px, tab riêng trên <840px) === */}
-          <aside
-            aria-label="Trợ lý AI Cờ Tướng Úp"
-            className={`min-w-0 flex-col ${
-              activeDestination === 'assistant' ? 'flex' : 'hidden m3-expanded:flex'
-            }`}
-          >
-            <ChatPanel
-              redactedFen={redactedFen}
-              moveHistoryUcci={moveHistoryUcci}
-              ranked={false}
-              fullHeight
-            />
-          </aside>
+          )}
         </main>
       </div>
 
-      {/* Modal chọn giao diện 4 ảnh mẫu theo M3 Expressive Dialog */}
+      {/* Modal chọn giao diện 4 ảnh mẫu */}
       <ThemeSelectorModal
         open={themeModalOpen}
         boardTheme={boardTheme}

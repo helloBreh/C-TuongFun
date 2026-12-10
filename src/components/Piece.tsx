@@ -11,7 +11,6 @@ export interface PieceSvgProps {
   readonly themeId: PieceThemeId;
   readonly isSelected?: boolean;
   readonly isInCheck?: boolean;
-  readonly justRevealed?: boolean;
   readonly className?: string;
 }
 
@@ -21,6 +20,10 @@ const MEANDER_ANGLES = Array.from({ length: 24 }, (_, idx) => idx * 15);
 /** 8 cánh hoa ấn triện cho mặt sau của Quân Úp */
 const SEAL_PETAL_ANGLES = Array.from({ length: 8 }, (_, idx) => idx * 45);
 
+/**
+ * SVG quân cờ tối ưu hiệu năng 60fps:
+ * - Bóng đổ được vẽ trực tiếp bằng <ellipse> nhẹ bên trong SVG thay vì CSS filter drop-shadow đắt đỏ.
+ */
 export const PieceSvg = React.memo(function PieceSvg({
   color,
   pieceType,
@@ -28,7 +31,6 @@ export const PieceSvg = React.memo(function PieceSvg({
   themeId,
   isSelected = false,
   isInCheck = false,
-  justRevealed = false,
   className = '',
 }: PieceSvgProps) {
   const uid = useId().replace(/:/g, '');
@@ -46,17 +48,12 @@ export const PieceSvg = React.memo(function PieceSvg({
   const rimGradId = `rim-${uid}`;
   const shadowId = `sh-${uid}`;
 
-  // Tâm đĩa mặt trên: lệch nhẹ lên trên ở bộ 3D (Sơn mài & Ngọc bích) để tạo độ dày khối nổi
-  const centerY = themeId === 'lacquer3d' ? 48 : themeId === 'jadeWood' ? 49 : 50;
+  const centerY = themeId === 'lacquer3d' ? 47.5 : themeId === 'jadeWood' ? 48.5 : 49.5;
 
   return (
     <svg
-      viewBox="0 0 100 100"
-      className={`select-none transition-transform duration-150 ${
-        isSelected ? 'scale-105 drop-shadow-[0_10px_14px_rgba(0,0,0,0.48)]' : 'drop-shadow-[0_3px_4px_rgba(0,0,0,0.34)]'
-      } ${justRevealed ? 'animate-piece-flip' : ''} ${
-        isInCheck ? 'rounded-full animate-check-pulse' : ''
-      } ${className}`}
+      viewBox="0 0 100 104"
+      className={`select-none ${isInCheck ? 'rounded-full animate-check-pulse' : ''} ${className}`}
       aria-hidden="true"
     >
       <defs>
@@ -79,59 +76,59 @@ export const PieceSvg = React.memo(function PieceSvg({
         </radialGradient>
       </defs>
 
+      {/* Bóng đổ tĩnh siêu nhẹ dựng trong SVG (không gây giật GPU khi có 32 quân trên bàn) */}
+      <ellipse
+        cx="50"
+        cy={isSelected ? '58.5' : '55'}
+        rx={isSelected ? '45' : '45.5'}
+        ry={isSelected ? '43' : '44'}
+        fill={isSelected ? 'rgba(0,0,0,0.34)' : 'rgba(0,0,0,0.22)'}
+      />
+
       {/* === 1. CỔ ĐIỂN TRUNG QUỐC — VIỀN HỒI VĂN (Ảnh 1 & 3) === */}
       {themeId === 'classicChinese' && (
         <g>
-          {/* Viền ngoài cùng mảnh theo màu phe */}
-          <circle cx="50" cy="50" r="47.5" fill={faceMain} />
-          {/* Nền kem ngà cho dải Hồi văn */}
-          <circle cx="50" cy="50" r="46.2" fill={ringColor} />
-          {/* 24 đoạn Hồi văn (回文) xoay đều 360° */}
+          <circle cx="50" cy={centerY} r="47.2" fill={faceMain} />
+          <circle cx="50" cy={centerY} r="45.8" fill={ringColor} />
           <g fill="none" stroke={faceMain} strokeWidth="1.25" strokeLinecap="square">
-            <circle cx="50" cy="50" r="45.8" strokeWidth="1.15" />
-            <circle cx="50" cy="50" r="39.8" strokeWidth="1.15" />
+            <circle cx="50" cy={centerY} r="45.4" strokeWidth="1.15" />
+            <circle cx="50" cy={centerY} r="39.5" strokeWidth="1.15" />
             {MEANDER_ANGLES.map((angle) => (
               <path
                 key={angle}
-                d="M 44.3 9.7 H 54.7 V 4.8 H 46.2 V 8.0 H 52.3 V 6.3 H 48.2"
-                transform={`rotate(${angle} 50 50)`}
+                d={`M 44.3 ${centerY - 40.3} H 54.7 V ${centerY - 45.1} H 46.2 V ${centerY - 42} H 52.3 V ${centerY - 43.6} H 48.2`}
+                transform={`rotate(${angle} 50 ${centerY})`}
               />
             ))}
           </g>
-          {/* Mặt đĩa sơn mài trung tâm */}
-          <circle cx="50" cy="50" r="38.2" fill={`url(#${faceGradId})`} />
+          <circle cx="50" cy={centerY} r="38" fill={`url(#${faceGradId})`} />
         </g>
       )}
 
       {/* === 2. SƠN MÀI HIỆN ĐẠI 3D — VIỀN TRẮNG ĐƠN SẮC (Ảnh 5) === */}
       {themeId === 'lacquer3d' && (
         <g>
-          {/* Đế nổi 3D tạo độ dày đĩa quân */}
-          <circle cx="50" cy="53.5" r="45.5" fill={bevelColor} />
-          {/* Mặt đĩa sơn mài chính */}
-          <circle cx="50" cy={centerY} r="45.5" fill={`url(#${faceGradId})`} />
-          {/* Viền sáng bắt ánh sáng nhẹ phía trên */}
+          <circle cx="50" cy="53" r="45.2" fill={bevelColor} />
+          <circle cx="50" cy={centerY} r="45.2" fill={`url(#${faceGradId})`} />
           <circle
             cx="50"
             cy={centerY}
-            r="44.8"
+            r="44.5"
             fill="none"
             stroke="rgba(255,255,255,0.22)"
             strokeWidth="1.2"
           />
-          {/* Vân xước sơn mài siêu nhẹ */}
           <g opacity="0.06" stroke="#FFFFFF" strokeWidth="0.9">
-            <line x1="25" y1="14" x2="25" y2="82" />
-            <line x1="36" y1="9" x2="36" y2="87" />
-            <line x1="48" y1="8" x2="48" y2="88" />
-            <line x1="60" y1="10" x2="60" y2="86" />
-            <line x1="72" y1="15" x2="72" y2="81" />
+            <line x1="25" y1="14" x2="25" y2="81" />
+            <line x1="36" y1="9" x2="36" y2="86" />
+            <line x1="48" y1="8" x2="48" y2="87" />
+            <line x1="60" y1="10" x2="60" y2="85" />
+            <line x1="72" y1="15" x2="72" y2="80" />
           </g>
-          {/* Vòng trắng đơn sắc sắc nét */}
           <circle
             cx="50"
             cy={centerY}
-            r="38"
+            r="37.8"
             fill="none"
             stroke={ringColor}
             strokeWidth="2.8"
@@ -142,36 +139,32 @@ export const PieceSvg = React.memo(function PieceSvg({
       {/* === 3. NGỌC BÍCH GỖ VIỀN 3D (Ảnh 4) === */}
       {themeId === 'jadeWood' && (
         <g>
-          {/* Cạnh gỗ đổ khối 3D phía dưới */}
-          <circle cx="50" cy="52.8" r="46" fill={bevelColor} />
-          {/* Viền gỗ chạm nổi */}
-          <circle cx="50" cy={centerY} r="46" fill={`url(#${rimGradId})`} />
-          {/* Gờ sáng trong lòng viền gỗ */}
+          <circle cx="50" cy="52.4" r="45.8" fill={bevelColor} />
+          <circle cx="50" cy={centerY} r="45.8" fill={`url(#${rimGradId})`} />
           <circle
             cx="50"
             cy={centerY}
-            r="39.2"
+            r="39"
             fill="none"
             stroke={ringColor}
             strokeWidth="1.8"
           />
-          {/* Lòng quân xanh ngọc / đỏ gạch chìm nhẹ */}
-          <circle cx="50" cy={centerY} r="37.6" fill={`url(#${faceGradId})`} />
-          <circle cx="50" cy={centerY} r="37.6" fill={`url(#${shadowId})`} />
+          <circle cx="50" cy={centerY} r="37.4" fill={`url(#${faceGradId})`} />
+          <circle cx="50" cy={centerY} r="37.4" fill={`url(#${shadowId})`} />
         </g>
       )}
 
       {/* === 4. GIẤY DÓ MỰC SON (DESIGN.md) === */}
       {themeId === 'paperInk' && (
         <g>
-          <circle cx="50" cy="52" r="46" fill={bevelColor} />
-          <circle cx="50" cy="50" r="46" fill={`url(#${faceGradId})`} />
-          <circle cx="50" cy="50" r="41.8" fill="none" stroke={ringColor} strokeWidth="2.6" />
-          <circle cx="50" cy="50" r="37.5" fill="none" stroke={ringColor} strokeWidth="1.1" />
+          <circle cx="50" cy="51.8" r="45.8" fill={bevelColor} />
+          <circle cx="50" cy={centerY} r="45.8" fill={`url(#${faceGradId})`} />
+          <circle cx="50" cy={centerY} r="41.5" fill="none" stroke={ringColor} strokeWidth="2.6" />
+          <circle cx="50" cy={centerY} r="37.3" fill="none" stroke={ringColor} strokeWidth="1.1" />
         </g>
       )}
 
-      {/* === NỘI DUNG MẶT QUÂN: CHỮ HÁN (NGỬA) HOẶC ẤN TRIỆN QUÂN ÚP === */}
+      {/* === NỘI DUNG MẶT QUÂN === */}
       {isRevealed ? (
         <text
           x="50"
@@ -179,29 +172,24 @@ export const PieceSvg = React.memo(function PieceSvg({
           textAnchor="middle"
           dominantBaseline="central"
           fill={inkColor}
-          fontSize="49"
+          fontSize="48"
           fontWeight="700"
           className="font-piece"
-          style={{
-            paintOrder: 'stroke',
-          }}
         >
           {hanzi}
         </text>
       ) : (
         <g>
-          {/* Vòng hoa văn mờ báo hiệu quân chưa lật */}
           <circle
             cx="50"
             cy={centerY}
-            r="28.5"
+            r="28.2"
             fill="none"
             stroke={inkColor}
             strokeWidth="1.4"
             strokeDasharray="4 3"
             opacity="0.55"
           />
-          {/* Ấn triện 8 cánh cổ điển tượng trưng cho quân úp */}
           <g fill="none" stroke={inkColor} strokeWidth="1.3" opacity="0.45">
             {SEAL_PETAL_ANGLES.map((angle) => (
               <path
@@ -211,7 +199,6 @@ export const PieceSvg = React.memo(function PieceSvg({
               />
             ))}
           </g>
-          {/* Vòng trung tâm ấn triện + ký hiệu bí ẩn sắc nét */}
           <circle
             cx="50"
             cy={centerY}
@@ -237,5 +224,89 @@ export const PieceSvg = React.memo(function PieceSvg({
         </g>
       )}
     </svg>
+  );
+});
+
+export interface FlippingPieceProps {
+  readonly color: Color;
+  readonly pieceType: PieceType;
+  readonly isRevealed: boolean;
+  readonly themeId: PieceThemeId;
+  readonly isSelected: boolean;
+  readonly isInCheck: boolean;
+  readonly justRevealed: boolean;
+}
+
+/**
+ * Thẻ quân cờ 3D 2 mặt thực thụ (transform-style: preserve-3d):
+ * - Khi quân đang úp: xoay 180° chỉ hiển thị mặt sau (không đưa chữ Hán thật vào DOM -> chống lộ bài).
+ * - Ngay khi quân di chuyển lần đầu: xoay mượt 180° -> 0° theo spring + tỏa vầng sáng vàng lật quân!
+ */
+export const FlippingPiece = React.memo(function FlippingPiece({
+  color,
+  pieceType,
+  isRevealed,
+  themeId,
+  isSelected,
+  isInCheck,
+  justRevealed,
+}: FlippingPieceProps) {
+  return (
+    <div
+      className={`piece-3d-scene relative h-full w-full transition-transform duration-200 ease-spring-fast ${
+        isSelected ? '-translate-y-[4%] scale-[1.09]' : ''
+      }`}
+    >
+      {/* Vầng sáng vàng tỏa khi quân úp vừa lật */}
+      {justRevealed && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[-6%] rounded-full border-[3px] border-tertiary animate-reveal-shimmer"
+        />
+      )}
+
+      {/* Vòng highlight quân đang chọn */}
+      {isSelected && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[-3px] rounded-full ring-[3px] ring-tertiary"
+        />
+      )}
+
+      <div
+        className="piece-3d-card"
+        style={{
+          transform: isRevealed ? 'rotateY(0deg)' : 'rotateY(180deg)',
+        }}
+      >
+        {/* Mặt ngửa (chỉ render chữ Hán thật khi isRevealed === true) */}
+        <div className="piece-3d-face">
+          {isRevealed && (
+            <PieceSvg
+              color={color}
+              pieceType={pieceType}
+              isRevealed={true}
+              themeId={themeId}
+              isSelected={isSelected}
+              isInCheck={isInCheck}
+              className="h-full w-full"
+            />
+          )}
+        </div>
+
+        {/* Mặt úp (luôn ở 180°) */}
+        <div className="piece-3d-face piece-3d-back">
+          <PieceSvg
+            color={color}
+            pieceType="P"
+            isRevealed={false}
+            themeId={themeId}
+            isSelected={isSelected}
+            isInCheck={false}
+            className="h-full w-full"
+          />
+        </div>
+      </div>
+    </div>
   );
 });

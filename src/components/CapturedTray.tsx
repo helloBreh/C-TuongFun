@@ -95,7 +95,7 @@ export function CapturedTray({
             return (
               <div
                 key={p.id}
-                className="h-7 w-7 shrink-0 transition-transform duration-200 ease-spring-fast hover:scale-110"
+                className="h-7 w-7 shrink-0 animate-expressive-pop transition-transform duration-200 ease-spring-fast hover:scale-110"
                 title={
                   showFace
                     ? `${PIECE_NAME_VI[p.actualType]} (${p.isRevealed ? 'ăn ngửa' : 'ăn úp'})`
