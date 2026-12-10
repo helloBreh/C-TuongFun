@@ -14,3 +14,7 @@ CLAUDE.local.md
 *.log
 .DS_Store
 Thumbs.db
+
+# Ảnh tham khảo từ web khác (bản quyền của họ) — chỉ giữ ở máy
+docs/design-system/prototypes/*
+!docs/design-system/prototypes/README.md
