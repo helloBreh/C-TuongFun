@@ -296,7 +296,7 @@ const PIECE_SETS = {
 // → hoa văn đối xứng, nhìn từ mép trong hay mép ngoài đều giống nhau (như mẫu).
 function meander(cx,cy,r1,r2,n,col,w){
   const pt=(a,r)=>`${(cx+r*Math.cos(a)).toFixed(2)},${(cy+r*Math.sin(a)).toFixed(2)}`,s=2*Math.PI/n,d=r2-r1;
-  const A=[[0,0],[0,.74],[.5,.74],[.5,.36],[.26,.36]];
+  const A=[[0,0],[0,.68],[.42,.68],[.42,.34]];   // móc gấp một lần, đủ thoáng ở cỡ nhỏ
   const B=A.map(([u,v])=>[1-u,1-v]);
   const line=(P,a0)=>`<polyline points="${P.map(([u,v])=>pt(a0+u*s,r1+v*d)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="miter" stroke-linecap="square"/>`;
   let p=`<circle cx="${cx}" cy="${cy}" r="${r1}" fill="none" stroke="${col}" stroke-width="${w}"/><circle cx="${cx}" cy="${cy}" r="${r2}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
@@ -321,8 +321,8 @@ function pieceSVG(cx,cy,R,side,t,set,lift){
     g+=`<circle cx="${cx}" cy="${fy}" r="${fr*.8}" fill="none" stroke="${s.ring}" stroke-width="${R*s.ringW}" opacity=".9"/>`;
     inner=fr*.8;
   }else if(s.band){                                // Cổ điển: nền viền đậm, hoa văn chữ hồi nét kem, giống nhau ở hai bên
-    const k=s.bandInk,w=R*.022;
-    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>${meander(cx,cy,R*.78,R*.96,12,k,w)}<circle cx="${cx}" cy="${cy}" r="${R*.765}" fill="${s.face}"/>`;
+    const k=s.bandInk,w=Math.max(.8,R*.024);
+    g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.band}"/>${meander(cx,cy,R*.78,R*.96,Math.max(8,Math.min(12,Math.round(R/5))),k,w)}<circle cx="${cx}" cy="${cy}" r="${R*.765}" fill="${s.face}"/>`;
     inner=R*.765;
   }else g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.face}"/>`;
   if(s.icon){
