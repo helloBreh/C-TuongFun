@@ -1,9 +1,10 @@
 'use client';
 
 import React from 'react';
-import { PIECE_NAME_VI, type Color, type Piece } from '@/engine';
+import { PIECE_HANZI, PIECE_NAME_VI, type Color, type Piece } from '@/engine';
 import { VI } from '@/i18n/vi';
 import type { PieceThemeId } from '@/styles/themes';
+import { ExpressiveLoader } from './ExpressiveShapes';
 import { PieceSvg } from './Piece';
 
 export interface CapturedTrayProps {
@@ -14,9 +15,16 @@ export interface CapturedTrayProps {
   readonly canSeeHiddenCaptures: boolean;
   readonly remainingHiddenOnBoard: number;
   readonly isActiveTurn: boolean;
+  readonly isThinking?: boolean;
   readonly playerLabel: string;
 }
 
+/**
+ * Thẻ trạng thái người chơi theo phong cách Material 3 Expressive:
+ * - Bề mặt Surface Container phân cấp tông (không dùng viền cứng dày)
+ * - Avatar hình squircle đổi màu container khi tới lượt
+ * - Số quân úp dùng tabular-nums căn thẳng hàng
+ */
 export function CapturedTray({
   capturerColor,
   pieces,
@@ -24,45 +32,70 @@ export function CapturedTray({
   canSeeHiddenCaptures,
   remainingHiddenOnBoard,
   isActiveTurn,
+  isThinking = false,
   playerLabel,
 }: CapturedTrayProps) {
+  const isRed = capturerColor === 'red';
+
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 transition ${
+      className={`flex flex-wrap items-center justify-between gap-2.5 rounded-[22px] px-3.5 py-2.5 transition-all duration-300 ease-spring-fast ${
         isActiveTurn
-          ? 'border-accent bg-surface-alt shadow-sm'
-          : 'border-border bg-surface-alt/60'
+          ? 'bg-surface-container-high shadow-panel ring-2 ring-tertiary/65'
+          : 'bg-surface-container/85'
       }`}
     >
-      <div className="flex items-center gap-2.5">
-        <span
-          className={`h-3 w-3 rounded-full ring-2 ring-border ${
-            capturerColor === 'red' ? 'bg-primary' : 'bg-secondary'
+      <div className="flex items-center gap-3">
+        {/* Squircle Avatar chuẩn M3 Expressive */}
+        <div
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px] font-piece text-base font-bold transition-transform duration-300 ease-spring-fast ${
+            isActiveTurn ? 'scale-105' : ''
+          } ${
+            isRed
+              ? 'bg-primary-container text-on-primary-container'
+              : 'bg-secondary-container text-on-secondary-container'
           }`}
           aria-hidden="true"
-        />
-        <span className="text-sm font-semibold text-on-surface">{playerLabel}</span>
-        {isActiveTurn && (
-          <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-semibold text-accent">
-            Đang đi
+        >
+          {PIECE_HANZI[capturerColor].K}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-bold tracking-tight text-on-surface">
+            {playerLabel}
           </span>
-        )}
-        <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] text-muted">
-          {VI.panels.hiddenCount(remainingHiddenOnBoard)}
-        </span>
+
+          {isThinking ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-tertiary-container px-2.5 py-0.5 text-[11px] font-bold text-on-tertiary-container">
+              <ExpressiveLoader className="h-3.5 w-3.5" label={VI.controls.aiThinking} />
+              Đang tính…
+            </span>
+          ) : isActiveTurn ? (
+            <span className="rounded-full bg-tertiary-container px-2.5 py-0.5 text-[11px] font-bold text-on-tertiary-container">
+              Đang đi
+            </span>
+          ) : null}
+
+          <span className="rounded-full bg-surface-container-lowest/80 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-on-surface-variant">
+            {VI.panels.hiddenCount(remainingHiddenOnBoard)}
+          </span>
+        </div>
       </div>
 
-      {/* Các quân đối phương đã ăn được */}
-      <div className="flex flex-wrap items-center gap-1" aria-label={capturerColor === 'red' ? VI.panels.capturedByRed : VI.panels.capturedByBlack}>
+      {/* Khay quân đã ăn được */}
+      <div
+        className="flex flex-wrap items-center gap-1"
+        aria-label={isRed ? VI.panels.capturedByRed : VI.panels.capturedByBlack}
+      >
         {pieces.length === 0 ? (
-          <span className="text-xs text-muted">—</span>
+          <span className="px-1.5 text-xs text-muted">—</span>
         ) : (
           pieces.map((p) => {
             const showFace = p.isRevealed || canSeeHiddenCaptures;
             return (
               <div
                 key={p.id}
-                className="h-7 w-7 shrink-0"
+                className="h-7 w-7 shrink-0 transition-transform duration-200 ease-spring-fast hover:scale-110"
                 title={
                   showFace
                     ? `${PIECE_NAME_VI[p.actualType]} (${p.isRevealed ? 'ăn ngửa' : 'ăn úp'})`

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { VI } from '@/i18n/vi';
+import { AppIcon, ScallopedCookieBadge } from './ExpressiveShapes';
 
 export interface RulesModalProps {
   readonly open: boolean;
@@ -13,30 +14,49 @@ export function RulesModal({ open, onClose }: RulesModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md m3-medium:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="rules-modal-title"
     >
-      <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-2xl">
-        <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
-          <h2 id="rules-modal-title" className="font-display text-xl font-bold text-on-surface">
-            {VI.rulesModal.title}
-          </h2>
+      <div className="m3-scroll max-h-[85vh] w-full max-w-2xl animate-expressive-pop overflow-y-auto rounded-[28px] bg-surface-container-high p-6 shadow-m3-toolbar m3-medium:p-7">
+        <div className="mb-5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <ScallopedCookieBadge
+              className="h-11 w-11 shrink-0"
+              fillClass="fill-tertiary-container"
+            >
+              <AppIcon name="rules" className="h-5 w-5 text-on-tertiary-container" />
+            </ScallopedCookieBadge>
+            <h2
+              id="rules-modal-title"
+              className="font-display text-xl font-bold tracking-tight text-on-surface m3-medium:text-2xl"
+            >
+              {VI.rulesModal.title}
+            </h2>
+          </div>
+
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md bg-surface-alt px-3 py-1.5 text-sm font-medium text-on-surface hover:opacity-85"
+            className="m3-press-morph rounded-full bg-primary px-5 py-2 text-xs font-bold text-on-primary shadow-sm hover:brightness-105"
           >
             {VI.rulesModal.close}
           </button>
         </div>
 
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-3.5 m3-medium:grid-cols-2">
           {VI.rulesModal.sections.map((section) => (
-            <div key={section.heading} className="rounded-md border border-border bg-surface-alt/70 p-3.5">
-              <h3 className="text-sm font-bold text-accent">{section.heading}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-on-surface">{section.body}</p>
+            <div
+              key={section.heading}
+              className="rounded-[22px] bg-surface-container p-4"
+            >
+              <h3 className="font-display text-sm font-bold text-tertiary">
+                {section.heading}
+              </h3>
+              <p className="mt-2 text-[13px] leading-relaxed text-on-surface-variant">
+                {section.body}
+              </p>
             </div>
           ))}
         </div>

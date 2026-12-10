@@ -11,6 +11,7 @@ import {
   type PieceThemeId,
 } from '@/styles/themes';
 import { BoardSurfaceSvg } from './Board';
+import { AppIcon, ScallopedCookieBadge } from './ExpressiveShapes';
 import { PieceSvg } from './Piece';
 
 export interface ThemeSelectorModalProps {
@@ -52,35 +53,51 @@ export function ThemeSelectorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md m3-medium:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="theme-modal-title"
       data-testid="theme-modal"
     >
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-border bg-surface p-5 shadow-2xl sm:p-6">
-        <div className="mb-5 flex items-start justify-between gap-4 border-b border-border pb-4">
-          <div>
-            <h2 id="theme-modal-title" className="font-display text-xl font-bold text-on-surface">
-              {VI.themes.modalTitle}
-            </h2>
-            <p className="mt-1 text-sm text-muted">{VI.themes.modalSubtitle}</p>
+      <div className="m3-scroll max-h-[90vh] w-full max-w-4xl animate-expressive-pop overflow-y-auto rounded-[28px] bg-surface-container-high p-5 shadow-m3-toolbar m3-medium:p-7">
+        {/* Header theo M3 Expressive Editorial Typography */}
+        <div className="mb-6 flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <ScallopedCookieBadge
+              className="h-12 w-12 shrink-0"
+              fillClass="fill-primary-container"
+            >
+              <AppIcon name="palette" className="h-5 w-5 text-on-primary-container" />
+            </ScallopedCookieBadge>
+            <div>
+              <h2
+                id="theme-modal-title"
+                className="font-display text-2xl font-bold tracking-tight text-on-surface"
+              >
+                {VI.themes.modalTitle}
+              </h2>
+              <p className="mt-0.5 text-sm text-on-surface-variant">
+                {VI.themes.modalSubtitle}
+              </p>
+            </div>
           </div>
+
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md bg-surface-alt px-3 py-1.5 text-sm font-medium text-on-surface transition hover:opacity-85 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="m3-press-morph inline-flex items-center gap-1.5 rounded-full bg-surface-container-highest px-4 py-2 text-xs font-bold text-on-surface hover:bg-secondary-container hover:text-on-secondary-container focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary"
           >
+            <AppIcon name="close" className="h-4 w-4" />
             {VI.themes.close}
           </button>
         </div>
 
-        {/* Mục 1: Chọn Bộ quân cờ — thẻ xem trước theo phong cách Ảnh 1, 3, 5 */}
-        <section className="mb-6">
-          <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted">
+        {/* Mục 1: Bộ quân cờ — thẻ xem trước 2x3 + shape morphing khi chọn */}
+        <section className="mb-7">
+          <h3 className="mb-3.5 text-xs font-bold uppercase tracking-widest text-on-surface-variant">
             {VI.themes.pieceSection}
           </h3>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 m3-medium:grid-cols-2">
             {PIECE_THEME_ORDER.map((id) => {
               const info = VI.themes.pieces[id];
               const active = pieceTheme === id;
@@ -90,16 +107,19 @@ export function ThemeSelectorModal({
                   type="button"
                   data-testid={`piece-theme-${id}`}
                   onClick={() => onSelectPieceTheme(id)}
-                  className={`group flex flex-col rounded-lg border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  className={`m3-press-morph group flex flex-col p-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary ${
                     active
-                      ? 'border-accent bg-surface-alt ring-2 ring-accent/70'
-                      : 'border-border bg-surface-alt/60 hover:border-muted'
+                      ? 'rounded-[26px] bg-primary-container/35 ring-2 ring-primary'
+                      : 'rounded-[20px] bg-surface-container hover:bg-surface-container-highest'
                   }`}
                 >
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-on-surface">{info.name}</span>
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <span className="font-display text-base font-bold text-on-surface">
+                      {info.name}
+                    </span>
                     {active && (
-                      <span className="rounded-full bg-accent/20 px-2 py-0.5 text-xs font-semibold text-accent">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-on-primary">
+                        <AppIcon name="check" className="h-3.5 w-3.5" />
                         Đang dùng
                       </span>
                     )}
@@ -107,7 +127,7 @@ export function ThemeSelectorModal({
 
                   {/* Thẻ xem trước 2x3 trên nền lưới giấy kem y hệt Ảnh 1 & 5 */}
                   <div
-                    className="relative overflow-hidden rounded-md p-3"
+                    className="relative overflow-hidden rounded-[18px] p-3"
                     style={{ backgroundColor: BOARD_THEMES.classicPaper.bg }}
                   >
                     <svg
@@ -140,11 +160,16 @@ export function ThemeSelectorModal({
                     </div>
                   </div>
 
-                  {/* Xem nhanh mặt sau quân úp + mô tả */}
-                  <div className="mt-2.5 flex items-center justify-between gap-2">
-                    <p className="text-xs text-muted">{info.description}</p>
-                    <div className="flex shrink-0 items-center gap-1" title="Mẫu quân úp">
-                      <div className="h-7 w-7">
+                  {/* Mặt sau quân úp + mô tả */}
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <p className="text-xs leading-relaxed text-on-surface-variant">
+                      {info.description}
+                    </p>
+                    <div
+                      className="flex shrink-0 items-center gap-1 rounded-full bg-surface-container-low px-2 py-1"
+                      title="Mẫu mặt sau Quân Úp"
+                    >
+                      <div className="h-6 w-6">
                         <PieceSvg
                           color="red"
                           pieceType="R"
@@ -153,7 +178,7 @@ export function ThemeSelectorModal({
                           className="h-full w-full"
                         />
                       </div>
-                      <div className="h-7 w-7">
+                      <div className="h-6 w-6">
                         <PieceSvg
                           color="black"
                           pieceType="R"
@@ -170,23 +195,23 @@ export function ThemeSelectorModal({
           </div>
         </section>
 
-        {/* Mục 2: Chọn Bàn cờ — thẻ xem trước theo phong cách Ảnh 2 */}
+        {/* Mục 2: Bàn cờ — thẻ xem trước theo phong cách Ảnh 2 */}
         <section>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted">
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">
               {VI.themes.boardSection}
             </h3>
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-on-surface">
+            <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-full bg-surface-container px-3.5 py-1.5 text-xs font-semibold text-on-surface">
               <input
                 type="checkbox"
                 checked={showRiverHanzi}
                 onChange={onToggleRiverHanzi}
-                className="h-4 w-4 rounded border-border accent-primary"
+                className="h-4 w-4 rounded accent-primary"
               />
               {VI.controls.showRiverText}
             </label>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 m3-medium:grid-cols-3">
             {BOARD_THEME_ORDER.map((id) => {
               const info = VI.themes.boards[id];
               const active = boardTheme === id;
@@ -196,19 +221,23 @@ export function ThemeSelectorModal({
                   type="button"
                   data-testid={`board-theme-${id}`}
                   onClick={() => onSelectBoardTheme(id)}
-                  className={`flex flex-col rounded-lg border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  className={`m3-press-morph flex flex-col p-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary ${
                     active
-                      ? 'border-accent bg-surface-alt ring-2 ring-accent/70'
-                      : 'border-border bg-surface-alt/60 hover:border-muted'
+                      ? 'rounded-[26px] bg-primary-container/35 ring-2 ring-primary'
+                      : 'rounded-[20px] bg-surface-container hover:bg-surface-container-highest'
                   }`}
                 >
-                  <div className="mb-2 flex items-center justify-between gap-1">
-                    <span className="text-sm font-bold text-on-surface">{info.name}</span>
+                  <div className="mb-2.5 flex items-center justify-between gap-1">
+                    <span className="font-display text-sm font-bold text-on-surface">
+                      {info.name}
+                    </span>
                     {active && (
-                      <span className="h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-on-primary">
+                        <AppIcon name="check" className="h-3.5 w-3.5" />
+                      </span>
                     )}
                   </div>
-                  <div className="w-full overflow-hidden rounded-md shadow-sm">
+                  <div className="w-full overflow-hidden rounded-[16px] shadow-sm">
                     <svg viewBox="0 0 752 832" className="block h-auto w-full" aria-hidden="true">
                       <BoardSurfaceSvg
                         themeId={id}
@@ -217,7 +246,9 @@ export function ThemeSelectorModal({
                       />
                     </svg>
                   </div>
-                  <p className="mt-2 text-xs text-muted">{info.description}</p>
+                  <p className="mt-2.5 text-xs leading-relaxed text-on-surface-variant">
+                    {info.description}
+                  </p>
                 </button>
               );
             })}

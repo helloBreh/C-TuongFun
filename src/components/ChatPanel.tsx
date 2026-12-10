@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { VI } from '@/i18n/vi';
+import { AppIcon, ExpressiveLoader, ScallopedCookieBadge } from './ExpressiveShapes';
 
 interface ChatMessageItem {
   readonly id: string;
@@ -14,6 +15,9 @@ export interface ChatPanelProps {
   readonly redactedFen: string;
   readonly moveHistoryUcci: readonly string[];
   readonly ranked?: boolean;
+  /** Chế độ nhúng toàn chiều cao trong Supporting Pane hoặc Pane thứ 3 trên màn hình lớn */
+  readonly fullHeight?: boolean;
+  readonly onCloseSheet?: () => void;
 }
 
 const TOOL_LABELS_VI: Readonly<Record<string, string>> = {
@@ -23,10 +27,19 @@ const TOOL_LABELS_VI: Readonly<Record<string, string>> = {
   suggest_moves: 'Đang tính nước gợi ý…',
 };
 
+/**
+ * Trợ lý AI Cờ Tướng Úp theo phong cách Material 3 Expressive:
+ * - Bo góc Pane 28px chuẩn Google Large Screen
+ * - Bong bóng tin nhắn hữu cơ (asymmetric expressive corners) + tonal containers
+ * - Shape-morphing ExpressiveLoader khi đang gọi tool / stream SSE
+ * - Ô nhập liệu dạng Floating Pill Composer
+ */
 export function ChatPanel({
   redactedFen,
   moveHistoryUcci,
   ranked = false,
+  fullHeight = false,
+  onCloseSheet,
 }: ChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessageItem[]>([
     { id: 'welcome', role: 'assistant', content: VI.chat.welcome },
@@ -34,7 +47,6 @@ export function ChatPanel({
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [activeTool, setActiveTool] = useState<string | null>(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -155,31 +167,47 @@ export function ChatPanel({
     void sendMessage(input);
   };
 
-  const panelBody = (
+  return (
     <div
-      className="flex h-full flex-col rounded-lg border border-border bg-surface-alt shadow-panel"
+      className={`flex flex-col overflow-hidden rounded-[28px] bg-surface-container ${
+        fullHeight ? 'h-full' : ''
+      }`}
       data-testid="chat-panel"
     >
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <div>
-          <h3 className="text-sm font-bold text-on-surface">{VI.chat.title}</h3>
-          <p className="text-[11px] text-muted">{VI.chat.subtitle}</p>
+      {/* Tiêu đề Trợ lý AI với Scalloped Cookie Emblem */}
+      <div className="flex items-center justify-between gap-3 bg-surface-container-high/70 px-4 py-3.5">
+        <div className="flex items-center gap-3">
+          <ScallopedCookieBadge
+            className="h-9 w-9 shrink-0"
+            fillClass="fill-tertiary-container"
+          >
+            <AppIcon name="hint" className="h-4 w-4 text-on-tertiary-container" />
+          </ScallopedCookieBadge>
+          <div>
+            <h3 className="font-display text-sm font-bold text-on-surface">
+              {VI.chat.title}
+            </h3>
+            <p className="text-[11px] text-muted">{VI.chat.subtitle}</p>
+          </div>
         </div>
-        {mobileOpen && (
+
+        {onCloseSheet && (
           <button
             type="button"
-            onClick={() => setMobileOpen(false)}
-            className="rounded-md bg-surface px-2.5 py-1 text-xs font-medium text-on-surface lg:hidden"
+            onClick={onCloseSheet}
+            aria-label={VI.themes.close}
+            className="m3-press-morph flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-highest text-on-surface-variant hover:text-on-surface"
           >
-            {VI.themes.close}
+            <AppIcon name="close" className="h-4 w-4" />
           </button>
         )}
       </div>
 
-      {/* Tin nhắn */}
+      {/* Luồng tin nhắn */}
       <div
-        className="flex-1 space-y-2.5 overflow-y-auto px-3.5 py-3 text-sm"
-        style={{ maxHeight: '320px', minHeight: '220px' }}
+        className={`m3-scroll flex-1 space-y-3 overflow-y-auto px-4 py-3.5 ${
+          fullHeight ? 'min-h-[260px]' : 'max-h-[340px] min-h-[220px]'
+        }`}
         data-testid="chat-messages"
       >
         {messages.map((msg) => (
@@ -188,92 +216,77 @@ export function ChatPanel({
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
-              className={`max-w-[88%] whitespace-pre-wrap rounded-lg px-3 py-2 text-xs leading-relaxed ${
+              className={`max-w-[88%] whitespace-pre-wrap px-3.5 py-2.5 text-[13px] leading-relaxed ${
                 msg.role === 'user'
-                  ? 'bg-secondary text-on-secondary'
-                  : 'border border-border bg-surface text-on-surface'
+                  ? 'rounded-[22px] rounded-br-[6px] bg-primary-container font-medium text-on-primary-container'
+                  : 'rounded-[22px] rounded-bl-[6px] bg-surface-container-high text-on-surface'
               }`}
             >
-              {msg.content || (isStreaming ? VI.chat.thinking : '')}
+              {msg.content ||
+                (isStreaming ? (
+                  <span className="inline-flex items-center gap-2 text-xs text-muted">
+                    <ExpressiveLoader className="h-4 w-4" label={VI.chat.thinking} />
+                    {VI.chat.thinking}
+                  </span>
+                ) : (
+                  ''
+                ))}
             </div>
           </div>
         ))}
 
         {isStreaming && activeTool && (
-          <div className="text-[11px] italic text-accent">
+          <div className="inline-flex items-center gap-2 rounded-full bg-tertiary-container/80 px-3 py-1 text-[11px] font-semibold text-on-tertiary-container">
+            <ExpressiveLoader className="h-3.5 w-3.5" label={VI.chat.thinking} />
             {TOOL_LABELS_VI[activeTool] ?? VI.chat.thinking}
           </div>
         )}
         <div ref={listEndRef} />
       </div>
 
-      {/* Gợi ý hỏi nhanh */}
-      <div className="flex flex-wrap gap-1.5 border-t border-border/60 px-3 py-2">
+      {/* Chip gợi ý hỏi nhanh dạng pill */}
+      <div className="flex flex-wrap gap-1.5 px-3.5 pb-2 pt-1">
         {VI.chat.quickPrompts.map((prompt) => (
           <button
             key={prompt}
             type="button"
             disabled={isStreaming}
             onClick={() => void sendMessage(prompt)}
-            className="rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] text-muted transition hover:border-accent hover:text-on-surface disabled:opacity-50"
+            className="m3-press-morph rounded-full bg-surface-container-high px-3 py-1.5 text-[11px] font-medium text-on-surface-variant hover:bg-secondary-container hover:text-on-secondary-container disabled:opacity-45"
           >
             {prompt}
           </button>
         ))}
       </div>
 
-      {/* Ô nhập liệu */}
-      <form onSubmit={handleSubmit} className="flex gap-2 border-t border-border p-3">
-        <input
-          type="text"
-          value={input}
-          maxLength={1000}
-          disabled={isStreaming}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={VI.chat.placeholder}
-          aria-label={VI.chat.placeholder}
-          data-testid="chat-input"
-          className="flex-1 rounded-md border border-border bg-surface px-3 py-2 text-xs text-on-surface placeholder:text-muted focus:border-accent focus:outline-none disabled:opacity-60"
-        />
-        <button
-          type="submit"
-          disabled={isStreaming || !input.trim()}
-          data-testid="chat-send-btn"
-          className="rounded-md bg-secondary px-3.5 py-2 text-xs font-semibold text-on-secondary transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isStreaming ? VI.chat.thinking : VI.chat.send}
-        </button>
+      {/* M3 Expressive Floating Pill Composer */}
+      <form onSubmit={handleSubmit} className="p-3 pt-1.5">
+        <div className="flex items-center gap-2 rounded-full bg-surface-container-lowest p-1.5 pl-4 ring-1 ring-outline-variant/60 focus-within:ring-2 focus-within:ring-primary">
+          <input
+            type="text"
+            value={input}
+            maxLength={1000}
+            disabled={isStreaming}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={VI.chat.placeholder}
+            aria-label={VI.chat.placeholder}
+            data-testid="chat-input"
+            className="min-w-0 flex-1 bg-transparent py-1.5 text-xs text-on-surface placeholder:text-muted focus:outline-none disabled:opacity-60"
+          />
+          <button
+            type="submit"
+            disabled={isStreaming || !input.trim()}
+            data-testid="chat-send-btn"
+            aria-label={isStreaming ? VI.chat.thinking : VI.chat.send}
+            className="m3-press-morph flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-bold text-on-primary shadow-sm hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <AppIcon name="send" className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">
+              {isStreaming ? VI.chat.thinking : VI.chat.send}
+            </span>
+          </button>
+        </div>
       </form>
     </div>
-  );
-
-  return (
-    <>
-      {/* Desktop: panel cố định cột phải */}
-      <div className="hidden lg:block">{panelBody}</div>
-
-      {/* Mobile: nút tròn nổi góc dưới phải theo DESIGN.md */}
-      <div className="lg:hidden">
-        {!mobileOpen && (
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            data-testid="mobile-chat-fab"
-            className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-secondary px-4 py-3 text-xs font-semibold text-on-secondary shadow-lg ring-1 ring-border transition hover:opacity-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
-              <path d="M4 4h16v12H7.5L4 19.5V4zm3 4v2h10V8H7zm0 4v2h7v-2H7z" />
-            </svg>
-            {VI.chat.openButton}
-          </button>
-        )}
-
-        {mobileOpen && (
-          <div className="fixed inset-x-3 bottom-3 z-50 max-h-[80vh]">
-            {panelBody}
-          </div>
-        )}
-      </div>
-    </>
   );
 }

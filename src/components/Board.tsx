@@ -391,13 +391,16 @@ export function Board({
 
   return (
     <div
-      className="mx-auto w-full max-w-[540px] select-none"
+      className="mx-auto w-full max-w-[min(100%,540px)] m3-large:max-w-[min(100%,580px,65vh)] m3-xlarge:max-w-[min(100%,640px,70vh)] select-none"
       data-testid="xiangqi-board-container"
     >
       {/* Thước tọa độ cạnh trên (1..9 giống Ảnh 4) */}
       <div
-        className="mb-1 grid grid-cols-9 text-center text-xs font-medium text-muted"
-        style={{ paddingLeft: `${((PAD_X - CELL / 2) / SVG_W) * 100}%`, paddingRight: `${((PAD_X - CELL / 2) / SVG_W) * 100}%` }}
+        className="mb-1.5 grid grid-cols-9 text-center text-xs font-semibold tabular-nums text-on-surface-variant/80"
+        style={{
+          paddingLeft: `${((PAD_X - CELL / 2) / SVG_W) * 100}%`,
+          paddingRight: `${((PAD_X - CELL / 2) / SVG_W) * 100}%`,
+        }}
         aria-hidden="true"
       >
         {displayTop.map((num, i) => (
@@ -405,15 +408,15 @@ export function Board({
         ))}
       </div>
 
-      {/* Khung bàn cờ chính */}
+      {/* Khung bàn cờ chính bo góc M3 Expressive */}
       <div
-        className="relative w-full overflow-hidden rounded-[14px] shadow-panel ring-1 ring-border/70"
+        className="relative w-full overflow-hidden rounded-[20px] shadow-m3-toolbar ring-1 ring-outline-variant/60"
         style={{ aspectRatio: `${SVG_W} / ${SVG_H}` }}
       >
         {/* Lớp 1: Mặt bàn cờ SVG (Gỗ sơn mài / Giấy dó / Gỗ truyền thống) + Hào quang nước đi cuối */}
         <svg
           viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-          className="h-full w-full block"
+          className="block h-full w-full"
           aria-hidden="true"
         >
           <BoardSurfaceSvg
@@ -434,7 +437,7 @@ export function Board({
                     cy={coordY(vRow)}
                     r={CELL * 0.47}
                     fill="var(--color-last-move-halo)"
-                    opacity="0.56"
+                    opacity="0.58"
                   />
                 );
               })}
@@ -482,7 +485,7 @@ export function Board({
                     height: `${sizeHPct}%`,
                     transform: 'translate(-50%, -50%)',
                   }}
-                  className="pointer-events-auto absolute flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="pointer-events-auto absolute flex items-center justify-center rounded-full transition-transform duration-200 ease-spring-fast focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary"
                 >
                   {/* Quân cờ */}
                   {piece && (
@@ -501,7 +504,7 @@ export function Board({
                   {/* Vòng highlight quân đang chọn */}
                   {isSelected && (
                     <span
-                      className="pointer-events-none absolute inset-[-2px] rounded-full ring-[3px] ring-accent"
+                      className="pointer-events-none absolute inset-[-2px] rounded-full ring-[3px] ring-tertiary"
                       aria-hidden="true"
                     />
                   )}
@@ -509,7 +512,7 @@ export function Board({
                   {/* Chấm xanh gợi ý ô trống hợp lệ */}
                   {isLegalTarget && !piece && (
                     <span
-                      className="pointer-events-none h-[30%] w-[30%] rounded-full bg-hint/85 shadow-sm ring-2 ring-white/80"
+                      className="pointer-events-none h-[30%] w-[30%] rounded-full bg-hint/90 shadow-sm ring-2 ring-white/85 transition-transform duration-200 ease-spring-fast hover:scale-125"
                       aria-hidden="true"
                     />
                   )}
@@ -517,7 +520,7 @@ export function Board({
                   {/* Vòng ăn quân hợp lệ khi ô đích có quân địch */}
                   {isLegalTarget && piece && (
                     <span
-                      className="pointer-events-none absolute inset-[-3px] rounded-full ring-[3.5px] ring-hint bg-hint/15"
+                      className="pointer-events-none absolute inset-[-3px] rounded-full bg-hint/15 ring-[3.5px] ring-hint"
                       aria-hidden="true"
                     />
                   )}
@@ -531,7 +534,7 @@ export function Board({
         {hintMove && (
           <svg
             viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-            className="pointer-events-none absolute inset-0 h-full w-full"
+            className="pointer-events-none absolute inset-0 h-full w-full animate-expressive-pop"
             aria-hidden="true"
           >
             {renderSuggestionArrow(hintMove.from, hintMove.to, flipped)}
@@ -541,8 +544,11 @@ export function Board({
 
       {/* Thước tọa độ cạnh dưới (9..1 giống Ảnh 4) */}
       <div
-        className="mt-1 grid grid-cols-9 text-center text-xs font-medium text-muted"
-        style={{ paddingLeft: `${((PAD_X - CELL / 2) / SVG_W) * 100}%`, paddingRight: `${((PAD_X - CELL / 2) / SVG_W) * 100}%` }}
+        className="mt-1.5 grid grid-cols-9 text-center text-xs font-semibold tabular-nums text-on-surface-variant/80"
+        style={{
+          paddingLeft: `${((PAD_X - CELL / 2) / SVG_W) * 100}%`,
+          paddingRight: `${((PAD_X - CELL / 2) / SVG_W) * 100}%`,
+        }}
         aria-hidden="true"
       >
         {displayBottom.map((num, i) => (

@@ -2,35 +2,103 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Token màu chuẩn từ docs/design-system/DESIGN.md */
+/*
+ * Material 3 Expressive Token System — CoTuongUp-Fun
+ * Gốc màu ấm lấy cảm hứng từ sơn mài đỏ đất (#D96B4B), ngọc bích (#2C4B38) và vàng đồng (#C9A227)
+ * Kết hợp 5 cấp độ Surface Container và chuẩn Motion Spring Physics của Google Material 3 Expressive.
+ */
 :root {
-  --color-primary: #d96b4b;
-  --color-primary-deep: #b3261e;
+  /* Expressive Vibrant Roles (Light — Giấy Dó ấm áp) */
+  --color-primary: #b93822;
+  --color-primary-deep: #982614;
   --color-on-primary: #ffffff;
-  --color-secondary: #2e2d2b;
+  --color-primary-container: #ffdad2;
+  --color-on-primary-container: #410700;
+
+  --color-secondary: #2d5541;
   --color-on-secondary: #ffffff;
-  --color-accent: #c9a227;
+  --color-secondary-container: #cdebd7;
+  --color-on-secondary-container: #0c291b;
+
+  --color-tertiary: #8f6500;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #ffe09b;
+  --color-on-tertiary-container: #2e1e00;
+
+  --color-accent: #b88917;
   --color-arrow: #f2963e;
   --color-last-move-halo: #ebd68c;
-  --color-surface: #faf6ee;
-  --color-surface-alt: #f1e8d6;
-  --color-on-surface: #2b2620;
-  --color-muted: #6e655a;
-  --color-border: #ddd0b8;
+
+  /* 5 cấp độ Surface Container (Light) */
+  --color-surface: #fcf7ef;
+  --color-surface-alt: #f2eadc;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f7f0e4;
+  --color-surface-container: #f1e8d9;
+  --color-surface-container-high: #ebe0ce;
+  --color-surface-container-highest: #e4d7c2;
+  --color-on-surface: #221c16;
+  --color-on-surface-variant: #564c42;
+  --color-muted: #6c6054;
+
+  --color-outline: #85776a;
+  --color-outline-variant: #d9cbb6;
+  --color-border: #d9cbb6;
+
+  /* Semantic Indicators */
   --color-hint: #2e7d32;
-  --color-check: #e53935;
+  --color-check: #dc362e;
   --color-success: #2e7d32;
   --color-warning: #b26a00;
-  --color-error: #b3261e;
+  --color-error: #ba1a1a;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #410002;
+
+  /* Material 3 Expressive Motion Curves (Spring cho spatial, smooth cho color/opacity) */
+  --motion-spring-spatial-fast: cubic-bezier(0.34, 1.48, 0.64, 1);
+  --motion-spring-spatial-default: cubic-bezier(0.22, 1.24, 0.36, 1);
+  --motion-effects: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .dark {
-  --color-surface: #1b1a19;
-  --color-surface-alt: #262422;
-  --color-on-surface: #f2ece1;
-  --color-muted: #a69e92;
-  --color-border: #3b3732;
-  --color-secondary: #35322e;
+  /* Expressive Vibrant Roles (Dark — Studio tối tôn bàn cờ như 4 ảnh mẫu) */
+  --color-primary: #ff8a6b;
+  --color-primary-deep: #d96b4b;
+  --color-on-primary: #4e1002;
+  --color-primary-container: #7c2714;
+  --color-on-primary-container: #ffdad2;
+
+  --color-secondary: #8ed5b0;
+  --color-on-secondary: #08331e;
+  --color-secondary-container: #1f4432;
+  --color-on-secondary-container: #c5f0d8;
+
+  --color-tertiary: #f4c459;
+  --color-on-tertiary: #3f2b00;
+  --color-tertiary-container: #5d4200;
+  --color-on-tertiary-container: #ffe2a1;
+
+  --color-accent: #f2c04b;
+
+  /* 5 cấp độ Surface Container (Dark Studio Warm Charcoal) */
+  --color-surface: #141210;
+  --color-surface-alt: #211d1a;
+  --color-surface-container-lowest: #0e0c0a;
+  --color-surface-container-low: #1b1815;
+  --color-surface-container: #221f1b;
+  --color-surface-container-high: #2c2723;
+  --color-surface-container-highest: #37312c;
+  --color-on-surface: #f4ece1;
+  --color-on-surface-variant: #cec3b6;
+  --color-muted: #a89d90;
+
+  --color-outline: #92877a;
+  --color-outline-variant: #423b34;
+  --color-border: #3c352f;
+
+  --color-error: #ffb4ab;
+  --color-error-container: #7a1414;
+  --color-on-error-container: #ffdad6;
 }
 
 html,
@@ -40,36 +108,109 @@ body {
   min-height: 100%;
 }
 
-/* Hiệu ứng lật quân úp 3D mượt mà */
+/* M3 Expressive: Hiệu ứng lật quân úp 3D với độ nảy spring tự nhiên */
 @keyframes pieceFlipReveal {
   0% {
-    transform: perspective(400px) rotateY(90deg) scale(1.12);
-    opacity: 0.75;
+    transform: perspective(460px) rotateY(92deg) scale(1.14);
+    opacity: 0.72;
   }
-  55% {
-    transform: perspective(400px) rotateY(-12deg) scale(1.06);
+  58% {
+    transform: perspective(460px) rotateY(-14deg) scale(1.07);
     opacity: 1;
   }
   100% {
-    transform: perspective(400px) rotateY(0deg) scale(1);
+    transform: perspective(460px) rotateY(0deg) scale(1);
     opacity: 1;
+  }
+}
+
+/* M3 Expressive: Shape-morphing loader xoay mượt */
+@keyframes expressiveSpinMorph {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(0.9);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+/* M3 Expressive: Pop-in theo spring cho dialog, toast và mũi tên gợi ý */
+@keyframes expressivePopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
   }
 }
 
 @keyframes checkPulse {
   0%,
   100% {
-    box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.85), 0 0 14px rgba(229, 57, 53, 0.55);
+    box-shadow: 0 0 0 3px rgba(220, 54, 46, 0.9), 0 0 16px rgba(220, 54, 46, 0.55);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(229, 57, 53, 0.35), 0 0 22px rgba(229, 57, 53, 0.85);
+    box-shadow: 0 0 0 7px rgba(220, 54, 46, 0.3), 0 0 26px rgba(220, 54, 46, 0.85);
   }
 }
 
 .animate-piece-flip {
-  animation: pieceFlipReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: pieceFlipReveal 460ms var(--motion-spring-spatial-default) forwards;
+}
+
+.animate-expressive-spin {
+  animation: expressiveSpinMorph 1.8s var(--motion-spring-spatial-default) infinite;
+}
+
+.animate-expressive-pop {
+  animation: expressivePopIn 320ms var(--motion-spring-spatial-default) forwards;
 }
 
 .animate-check-pulse {
   animation: checkPulse 1.2s ease-in-out infinite;
+}
+
+/* Tương tác nút kiểu M3 Expressive: thay đổi hình khối (shape morph) nhẹ khi nhấn */
+.m3-press-morph {
+  transition:
+    transform 240ms var(--motion-spring-spatial-fast),
+    border-radius 240ms var(--motion-spring-spatial-fast),
+    background-color 180ms var(--motion-effects),
+    color 180ms var(--motion-effects),
+    box-shadow 200ms var(--motion-effects);
+}
+
+.m3-press-morph:active:not(:disabled) {
+  transform: scale(0.96);
+  border-radius: 12px;
+}
+
+/* Thanh cuộn tinh tế cho các pane màn hình lớn */
+.m3-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.m3-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.m3-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-outline-variant);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-piece-flip,
+  .animate-expressive-spin,
+  .animate-expressive-pop,
+  .animate-check-pulse {
+    animation: none;
+  }
+  .m3-press-morph {
+    transition: none;
+  }
 }
